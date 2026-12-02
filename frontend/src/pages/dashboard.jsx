@@ -34,11 +34,31 @@ export default function Dashboard() {
       });
 
       const { latitude, longitude } = position.coords;
-      const username = localStorage.getItem('username');
+      let username = localStorage.getItem('username');
+      let emergencyContact = '';
 
+      // 💡 REGISTER PANNALA NA NUMBER KEKKANUM
+      if (!username) {
+        emergencyContact = prompt("⚠️ SOS Alert! Please enter your emergency contact number (with country code, e.g., 919876543210):");
+        
+        // Number kudukkala na, SOS anuppakoodathu
+        if (!emergencyContact) {
+          alert("SOS Cancelled. Emergency number is required to send alert.");
+          setLoading(false);
+          setSuccess(false);
+          return; 
+        }
+      }
+
+      // Backend-ku data anuppu
       const res = await axios.post(
         'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
-        { lat: latitude, lng: longitude, username }
+        { 
+          lat: latitude, 
+          lng: longitude, 
+          username: username || 'Guest', // Register pannala na 'Guest' nu poidum
+          emergency_contact: emergencyContact // Number ah anuppu
+        }
       );
 
       setSuccess(true);
@@ -76,7 +96,7 @@ export default function Dashboard() {
       }
     } catch (error) {
       console.error('SOS failed:', error);
-      alert('⚠️ SOS failed! Please call 112 or your family directly.');
+      alert('⚠️ SOS failed! Please check location permissions or call 112 directly.');
     } finally {
       setLoading(false);
     }
@@ -137,7 +157,6 @@ export default function Dashboard() {
         </div>
       ) : (
         <div className="flex flex-col items-center">
-          {/* ✅ Countdown irundha countdown UI, illa na SOS button */}
           {countdown !== null ? (
             <div className="flex flex-col items-center">
               <div className="w-64 h-64 rounded-full bg-red-600 text-white flex flex-col items-center justify-center shadow-2xl">

@@ -7,13 +7,11 @@ from .models import SOSRequest, User
 from .serializers import SOSRequestSerializer
 import requests
 
-
 @api_view(['GET'])
 def sos_list(request):
     alerts = SOSRequest.objects.filter(status='pending').order_by('-created_at')
     serializer = SOSRequestSerializer(alerts, many=True)
     return Response(serializer.data)
-
 
 @api_view(['POST'])
 def sos_create(request):
@@ -21,7 +19,8 @@ def sos_create(request):
         username = request.data.get('username')
         user = None
         
-        if username:
+        # Register aana user ah check pandrom
+        if username and username != 'Guest':
             try:
                 user = User.objects.get(username=username)
             except User.DoesNotExist:
@@ -38,14 +37,21 @@ def sos_create(request):
         instance_id = 'instance195825'
         token = 'xjh2ioq07cf1otfg'
         
-        # User-oda emergency contact number edukka
+        # 💡 LOGIC: User profile la irundho, illa Guest kudutha number la irundho edukka
+        phone = None
+        
         if user and user.emergency_contact:
-            # 💡 Number-la irundhu +, space, -, brackets ellathayum remove pandrom
-            phone = ''.join(filter(str.isdigit, user.emergency_contact))
-            if len(phone) == 10: # Oruvelai 10 digit mattum irundha, India code 91 add pandrom
+            phone = user.emergency_contact
+        elif request.data.get('emergency_contact'):
+            phone = request.data.get('emergency_contact')
+        
+        # Number format sari pannu (91 add panna)
+        if phone:
+            phone = ''.join(filter(str.isdigit, str(phone)))
+            if len(phone) == 10: 
                 phone = '91' + phone
         else:
-            phone = '918015047743'  # Fallback (unga number)
+            phone = '918015047743'  # Fallback (Unga number)
         
         message = f"🚨 SOS Alert! I need help. Location: https://maps.google.com/?q={sos.lat},{sos.lng}"
 
@@ -56,19 +62,16 @@ def sos_create(request):
             "body": message
         }
         
-        # 💡 API call panni, response-a logs-la print pandrom (Error kandupidikka)
         try:
             print(f"--- Trying to send WhatsApp to: {phone} ---")
             response = requests.post(url, data=payload, timeout=10)
             print("WhatsApp API Status Code:", response.status_code)
-            print("WhatsApp API Response:", response.text) 
         except Exception as whatsapp_error:
             print(f"WhatsApp API Error Exception: {whatsapp_error}")
 
         return Response({'id': sos.id, 'message': 'SOS Created'}, status=201)
     except Exception as e:
         return Response({'error': str(e)}, status=500)
-
 
 @api_view(['PATCH'])
 def resolve_sos(request, sos_id):
@@ -79,7 +82,6 @@ def resolve_sos(request, sos_id):
         return Response({'message': 'Resolved successfully'})
     except SOSRequest.DoesNotExist:
         return Response({'error': 'SOS not found'}, status=404)
-
 
 @api_view(['POST'])
 @parser_classes([MultiPartParser, FormParser])
@@ -93,7 +95,6 @@ def upload_audio(request, sos_id):
         return Response({'error': 'No audio file'}, status=400)
     except SOSRequest.DoesNotExist:
         return Response({'error': 'SOS not found'}, status=404)
-
 
 @api_view(['POST'])
 def register_user(request):
@@ -121,7 +122,6 @@ def register_user(request):
         }, status=201)
     except Exception as e:
         return Response({'error': str(e)}, status=500)
-
 
 @api_view(['POST'])
 def login_user(request):
