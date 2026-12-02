@@ -1,15 +1,15 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import axios from 'axios';
 
 export default function Dashboard() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [showFakeCall, setShowFakeCall] = useState(false);
+  const [countdown, setCountdown] = useState(null);
   const audioRef = useRef(null);
 
-  // 💡 Font Add Panna Code (Poppins font-a load pandrom)
+  // 💡 Font Add Panna Code
   useEffect(() => {
-    // Google Fonts link-a dynamically add pandrom
     const link = document.createElement('link');
     link.href = 'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap';
     link.rel = 'stylesheet';
@@ -21,70 +21,89 @@ export default function Dashboard() {
     audioRef.current.loop = true;
   }, []);
 
-  const handleSOS = async () => {
+  // ✅ SOS actual function (API call + audio)
+  const handleSOS = useCallback(async () => {
     setLoading(true);
-    setSuccess(true);
-    setLoading(false);
 
-    const username = localStorage.getItem('username');
-    const contacts = ['+918015047743']; // Unga family number
+    try {
+      const position = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 10000,
+        });
+      });
 
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          try {
-            const { latitude, longitude } = position.coords;
-            
-            // 1. Backend-ku SOS anuppu
-            const res = await axios.post('https://women-safety-backend-1-34sx.onrender.com/api/sos/create/', {
-              lat: latitude,
-              lng: longitude,
-              username: username,
-            });
+      const { latitude, longitude } = position.coords;
+      const username = localStorage.getItem('username');
 
-            // 2. Audio Record (5 seconds)
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            const mediaRecorder = new MediaRecorder(stream);
-            const audioChunks = [];
-
-            mediaRecorder.ondataavailable = (event) => {
-              audioChunks.push(event.data);
-            };
-
-            mediaRecorder.onstop = async () => {
-              // 3. Audio-a backend-ku upload pannu
-              const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-              const formData = new FormData();
-              formData.append('audio', audioBlob, 'sos_audio.webm');
-
-              await axios.post(
-                `https://women-safety-backend-1-34sx.onrender.com/api/sos/${res.data.id}/upload-audio/`,
-                formData,
-                { headers: { 'Content-Type': 'multipart/form-data' } }
-              );
-
-              stream.getTracks().forEach(track => track.stop());
-            };
-
-            // Audio record start pannu
-            mediaRecorder.start();
-            setTimeout(() => mediaRecorder.stop(), 5000); // 5 seconds record
-
-          } catch (error) {
-            console.error('Audio recording error:', error);
-          }
-        },
-        (error) => {
-          console.error('Location error:', error);
-        }
+      const res = await axios.post(
+        'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
+        { lat: latitude, lng: longitude, username }
       );
+
+      setSuccess(true);
+
+      // 🎤 Audio record (5 seconds)
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mediaRecorder = new MediaRecorder(stream);
+        const audioChunks = [];
+
+        mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+
+        mediaRecorder.onstop = async () => {
+          try {
+            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+            const formData = new FormData();
+            formData.append('audio', audioBlob, 'sos_audio.webm');
+
+            await axios.post(
+              `https://women-safety-backend-1-34sx.onrender.com/api/sos/${res.data.id}/upload-audio/`,
+              formData,
+              { headers: { 'Content-Type': 'multipart/form-data' } }
+            );
+          } catch (err) {
+            console.error('Audio upload failed:', err);
+          } finally {
+            stream.getTracks().forEach((track) => track.stop());
+          }
+        };
+
+        mediaRecorder.start();
+        setTimeout(() => mediaRecorder.stop(), 5000);
+      } catch (audioErr) {
+        console.error('Audio record failed:', audioErr);
+      }
+    } catch (error) {
+      console.error('SOS failed:', error);
+      alert('⚠️ SOS failed! Please call 112 or your family directly.');
+    } finally {
+      setLoading(false);
     }
+  }, []);
+
+  // ✅ Countdown start
+  const startSOSCountdown = () => {
+    if (loading) return;
+    setCountdown(5);
   };
+
+  // ✅ Countdown timer
+  useEffect(() => {
+    if (countdown === null) return;
+    if (countdown === 0) {
+      handleSOS();
+      setCountdown(null);
+      return;
+    }
+    const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [countdown, handleSOS]);
 
   const handleFakeCall = () => {
     setShowFakeCall(true);
     if (audioRef.current) {
-      audioRef.current.play().catch(err => console.error(err));
+      audioRef.current.play().catch((err) => console.error(err));
     }
   };
 
@@ -105,13 +124,12 @@ export default function Dashboard() {
   };
 
   return (
-    // 💡 font-['Poppins'] class-a main div-la add panniruken
     <div className="min-h-screen bg-gradient-to-br from-pink-100 to-purple-100 flex flex-col items-center justify-center p-6 relative font-['Poppins']">
       <h1 className="text-4xl font-bold text-purple-700 mb-2">🚨 Women Safety</h1>
       <p className="text-gray-600 mb-8 whitespace-nowrap text-sm sm:text-base">
-  Press the SOS button in case of emergency
-</p>
-      
+        Press the SOS button in case of emergency
+      </p>
+
       {success ? (
         <div className="bg-white p-8 rounded-2xl shadow-xl text-center max-w-md">
           <p className="text-2xl text-green-600 font-bold mb-4">✅ SOS Alert Sent!</p>
@@ -119,13 +137,29 @@ export default function Dashboard() {
         </div>
       ) : (
         <div className="flex flex-col items-center">
-          <button
-            onClick={handleSOS}
-            disabled={loading}
-            className="w-64 h-64 rounded-full bg-red-600 text-white text-4xl font-bold shadow-2xl hover:bg-red-700 transition disabled:opacity-50 animate-pulse"
-          >
-            {loading ? 'Sending...' : 'SOS'}
-          </button>
+          {/* ✅ Countdown irundha countdown UI, illa na SOS button */}
+          {countdown !== null ? (
+            <div className="flex flex-col items-center">
+              <div className="w-64 h-64 rounded-full bg-red-600 text-white flex flex-col items-center justify-center shadow-2xl">
+                <span className="text-7xl font-bold">{countdown}</span>
+                <span className="text-sm mt-2">Sending SOS...</span>
+              </div>
+              <button
+                onClick={() => setCountdown(null)}
+                className="mt-6 bg-gray-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-gray-700 transition"
+              >
+                ❌ Cancel
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={startSOSCountdown}
+              disabled={loading}
+              className="w-64 h-64 rounded-full bg-red-600 text-white text-4xl font-bold shadow-2xl hover:bg-red-700 transition disabled:opacity-50 animate-pulse"
+            >
+              {loading ? 'Sending...' : 'SOS'}
+            </button>
+          )}
 
           <button
             onClick={handleFakeCall}
