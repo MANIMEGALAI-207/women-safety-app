@@ -34,7 +34,7 @@ export default function Dashboard() {
       });
 
       const { latitude, longitude } = position.coords;
-      let username = localStorage.getItem('username');
+      const username = localStorage.getItem('username');
       let emergencyContact = '';
 
       // 💡 REGISTER PANNALA NA NUMBER KEKKANUM
@@ -56,8 +56,8 @@ export default function Dashboard() {
         { 
           lat: latitude, 
           lng: longitude, 
-          username: username || 'Guest', // Register pannala na 'Guest' nu poidum
-          emergency_contact: emergencyContact // Number ah anuppu
+          username: username || 'Guest',
+          emergency_contact: emergencyContact 
         }
       );
 
