@@ -38,14 +38,21 @@ def sos_create(request):
         instance_id = 'instance195825'
         token = 'xjh2ioq07cf1otfg'
         
-        # User-oda emergency contact number edukka
+                # 💡 LOGIC: User profile la irundho, illa Guest kudutha number la irundho edukka
+        phone = None
+        
         if user and user.emergency_contact:
-            # 💡 Number-la irundhu +, space, -, brackets ellathayum remove pandrom
-            phone = ''.join(filter(str.isdigit, user.emergency_contact))
-            if len(phone) == 10: # Oruvelai 10 digit mattum irundha, India code 91 add pandrom
+            phone = user.emergency_contact
+        elif request.data.get('emergency_contact'):
+            phone = request.data.get('emergency_contact')
+        
+        # Number format sari pannu (91 add panna)
+        if phone:
+            phone = ''.join(filter(str.isdigit, str(phone)))
+            if len(phone) == 10: 
                 phone = '91' + phone
         else:
-            phone = '918015047743'  # Fallback (unga number)
+            phone = '918015047743'  # Fallback (Unga number)
         
         message = f"🚨 SOS Alert! I need help. Location: https://maps.google.com/?q={sos.lat},{sos.lng}"
 
