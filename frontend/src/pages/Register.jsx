@@ -7,7 +7,7 @@ export default function Register() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [emergencyContact, setEmergencyContact] = useState(''); 
-  const [isPolice, setIsPolice] = useState(false); // 💡 Police flag
+  const [isPolice, setIsPolice] = useState(false); 
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
@@ -25,8 +25,8 @@ export default function Register() {
         username,
         email,
         password,
-        emergency_contact: emergencyContact,
-        is_police: isPolice // ✅ Itha anuppu
+        emergency_contact: isPolice ? '' : emergencyContact, // Police na empty ah anuppu
+        is_police: isPolice 
       });
       alert('Registration successful! Please login.');
       navigate('/login');
@@ -65,17 +65,20 @@ export default function Register() {
             />
           </div>
 
-          <div>
-            <label className="block text-gray-700 font-medium mb-1">Emergency Contact Number</label>
-            <input
-              type="tel"
-              value={emergencyContact}
-              onChange={(e) => setEmergencyContact(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-              placeholder="+919876543210"
-              required
-            />
-          </div>
+          {/* 💡 Emergency Contact - Police na hide aagum */}
+          {!isPolice && (
+            <div>
+              <label className="block text-gray-700 font-medium mb-1">Emergency Contact Number</label>
+              <input
+                type="tel"
+                value={emergencyContact}
+                onChange={(e) => setEmergencyContact(e.target.value)}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                placeholder="+919876543210"
+                required={!isPolice} // Police na required illa
+              />
+            </div>
+          )}
 
           <div>
             <label className="block text-gray-700 font-medium mb-1">Password</label>
@@ -89,14 +92,14 @@ export default function Register() {
           </div>
 
           {/* 💡 Police Checkbox */}
-          <div className="flex items-center">
+          <div className="flex items-center bg-gray-50 p-2 rounded-lg border border-gray-200">
             <input 
               type="checkbox" 
               checked={isPolice} 
               onChange={(e) => setIsPolice(e.target.checked)} 
               className="mr-2 w-4 h-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
             />
-            <label className="text-sm text-gray-700">Register as Police Officer</label>
+            <label className="text-sm text-gray-800 font-bold cursor-pointer">Register as Police Officer</label>
           </div>
 
           <button
