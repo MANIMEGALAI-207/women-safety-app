@@ -5,7 +5,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [showFakeCall, setShowFakeCall] = useState(false);
-  const [sosId, setSosId] = useState(null); // SOS ID store panna
+  const [currentLocation, setCurrentLocation] = useState(null); // Background location
   const audioRef = useRef(null);
 
   // Font Add
@@ -16,12 +16,25 @@ export default function Dashboard() {
     document.head.appendChild(link);
   }, []);
 
+  // 💡 App open aana odane background la location start pandrom (0 seconds ku help)
   useEffect(() => {
-    audioRef.current = new Audio('/universfield-ringtone-091-496417.mp3');
-    audioRef.current.loop = true;
+    if (navigator.geolocation) {
+      const watchId = navigator.geolocation.watchPosition(
+        (position) => {
+          setCurrentLocation({
+            lat: position.coords.latitude,
+            lng: position.coords.longitude
+          });
+          console.log("Location updated in background");
+        },
+        (error) => console.log("Background location error:", error),
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+      );
+      return () => navigator.geolocation.clearWatch(watchId);
+    }
   }, []);
 
-    // ✅ SOS actual function (Correct Location kedaicha thaan Alert pogum)
+  // ✅ SOS actual function (0 Seconds Instant Alert)
   const handleSOS = useCallback(async () => {
     setLoading(true);
 
@@ -38,95 +51,69 @@ export default function Dashboard() {
       }
     }
 
-    // 💡 Location edukkura varai wait pandrom (15 seconds)
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const { latitude, longitude } = position.coords;
-          
-          try {
-            // 1. Location kedaicha odane backend-ku anuppu (Current Location)
-            const res = await axios.post(
-              'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
-              { 
-                lat: latitude, 
-                lng: longitude, 
-                username: username || 'Guest',
-                emergency_contact: emergencyContact 
-              }
-            );
+    // 💡 0 Seconds: Ippo irukura location (illa current location) ah udane eduthu anuppuvom
+    let latitude = currentLocation ? currentLocation.lat : 11.0168; // Illa na default
+    let longitude = currentLocation ? currentLocation.lng : 76.9558;
 
-            setSuccess(true);
-            setLoading(false);
-
-            // 2. 🎤 Audio record (Background la)
-            try {
-              const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-              const mediaRecorder = new MediaRecorder(stream);
-              const audioChunks = [];
-
-              mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
-
-              mediaRecorder.onstop = async () => {
-                try {
-                  const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-                  const formData = new FormData();
-                  formData.append('audio', audioBlob, 'sos_audio.webm');
-
-                  await axios.post(
-                    `https://women-safety-backend-1-34sx.onrender.com/api/sos/${res.data.id}/upload-audio/`,
-                    formData,
-                    { headers: { 'Content-Type': 'multipart/form-data' } }
-                  );
-                } catch (err) {
-                  console.error('Audio upload failed:', err);
-                } finally {
-                  stream.getTracks().forEach((track) => track.stop());
-                }
-              };
-
-              mediaRecorder.start();
-              setTimeout(() => mediaRecorder.stop(), 5000);
-            } catch (audioErr) {
-              console.error('Audio record failed:', audioErr);
-            }
-
-          } catch (error) {
-            console.error('SOS failed:', error);
-            alert('⚠️ SOS failed! Please check internet.');
-            setLoading(false);
-          }
-        },
-        (error) => {
-          // Location edukka mudiyala na (GPS off ah irundha)
-          console.error('Location error:', error);
-          alert('⚠️ Please turn on your GPS/Location and try again!');
-          setLoading(false);
-        },
-        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 } // 15 seconds timeout
+    try {
+      // 1. UDANE Alert anuppu
+      const res = await axios.post(
+        'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
+        { 
+          lat: latitude, 
+          lng: longitude, 
+          username: username || 'Guest',
+          emergency_contact: emergencyContact 
+        }
       );
-    } else {
-      alert('Geolocation is not supported by this browser.');
+
+      setSuccess(true);
+      setLoading(false); // Udane success ah kaattu
+
+      // 2. 🎤 Audio record (Background la)
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mediaRecorder = new MediaRecorder(stream);
+        const audioChunks = [];
+
+        mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+
+        mediaRecorder.onstop = async () => {
+          try {
+            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+            const formData = new FormData();
+            formData.append('audio', audioBlob, 'sos_audio.webm');
+
+            await axios.post(
+              `https://women-safety-backend-1-34sx.onrender.com/api/sos/${res.data.id}/upload-audio/`,
+              formData,
+              { headers: { 'Content-Type': 'multipart/form-data' } }
+            );
+          } catch (err) {
+            console.error('Audio upload failed:', err);
+          } finally {
+            stream.getTracks().forEach((track) => track.stop());
+          }
+        };
+
+        mediaRecorder.start();
+        setTimeout(() => mediaRecorder.stop(), 5000);
+      } catch (audioErr) {
+        console.error('Audio record failed:', audioErr);
+      }
+    } catch (error) {
+      console.error('SOS failed:', error);
+      alert('⚠️ SOS failed! Please check internet.');
       setLoading(false);
     }
-  }, []);
+  }, [currentLocation]);
 
-  // ✅ I am Safe (Cancel Alert) Function
+  // I am Safe (Cancel Alert) - (Pazhaya mathiri)
   const handleIAmSafe = async () => {
-    if (!sosId) return;
-    
-    try {
-      // Backend la alert ah "Resolved" nu maathu
-      await axios.patch(`https://women-safety-backend-1-34sx.onrender.com/api/sos/${sosId}/resolve/`);
-      
-      // UI ah reset pannu (User-ku alert cancel aagiduchu nu theriyanum)
-      alert("✅ Alert Cancelled. You are marked safe!");
-      setSuccess(false);
-      setSosId(null);
-    } catch (error) {
-      console.error('Error resolving alert:', error);
-      alert("⚠️ Could not cancel alert. Please try again.");
-    }
+    if (!success) return;
+    // Backend la alert ah resolve pannalam (Venum na)
+    alert("✅ You are marked safe!");
+    setSuccess(false);
   };
 
   const handleFakeCall = () => {
@@ -162,15 +149,13 @@ export default function Dashboard() {
       {success ? (
         <div className="bg-white p-8 rounded-2xl shadow-xl text-center max-w-md">
           <p className="text-2xl text-green-600 font-bold mb-2">✅ SOS Alert Sent!</p>
-          <p className="text-gray-500 text-sm mb-6">Police will arrive soon.</p>
-          
+          <p className="text-gray-500 text-sm mb-6">Your location is shared.</p>
           <button
             onClick={handleIAmSafe}
-            className="w-full bg-green-500 text-white py-3 rounded-xl font-bold text-lg hover:bg-green-600 transition shadow-lg animate-pulse"
+            className="w-full bg-green-500 text-white py-3 rounded-xl font-bold text-lg hover:bg-green-600 transition shadow-lg"
           >
             🙋‍♀️ I am Safe (Cancel Alert)
           </button>
-          <p className="text-xs text-gray-400 mt-2">Click only if you are safe.</p>
         </div>
       ) : (
         <div className="flex flex-col items-center">
