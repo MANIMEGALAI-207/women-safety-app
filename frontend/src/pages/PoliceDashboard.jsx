@@ -1,16 +1,5 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
-import 'leaflet/dist/leaflet.css';
-import L from 'leaflet';
-
-// Leaflet icon fix
-delete L.Icon.Default.prototype._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
-  iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
-  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
-});
 
 export default function PoliceDashboard() {
   const [alerts, setAlerts] = useState([]);
@@ -37,19 +26,17 @@ export default function PoliceDashboard() {
 
   useEffect(() => {
     fetchAlerts();
-    const interval = setInterval(fetchAlerts, 5000); // 5 sec auto refresh
+    const interval = setInterval(fetchAlerts, 5000);
     return () => clearInterval(interval);
   }, []);
 
   const handleResolve = async (id) => {
-    // Optimistic Update
     setAlerts(alerts.filter(a => a.id !== id));
-    
     try {
       await axios.patch(`https://women-safety-backend-1-34sx.onrender.com/api/sos/${id}/resolve/`);
     } catch (error) {
       console.error('Resolve error:', error);
-      fetchAlerts(); // Error vandha thirumba fetch pannu
+      fetchAlerts();
     }
   };
 
@@ -80,20 +67,24 @@ export default function PoliceDashboard() {
                     ⏰ {new Date(alert.created_at).toLocaleString()}
                   </p>
 
-                  {/* Map */}
-                  <div className="h-40 w-full rounded-lg overflow-hidden mb-3 relative z-0">
-                    <MapContainer 
-                      center={[alert.lat, alert.lng]} 
-                      zoom={15} 
-                      style={{ height: '100%', width: '100%' }}
-                      zoomControl={false}
-                    >
-                      
-                      <Marker position={[alert.lat, alert.lng]}>
-                        <Popup>SOS Location</Popup>
-                      </Marker>
-                    </MapContainer>
+                  {/* Google Maps Static Image */}
+                  <div className="h-40 w-full rounded-lg overflow-hidden mb-3 relative">
+                    <img 
+                      src={`https://maps.googleapis.com/maps/api/staticmap?center=${alert.lat},${alert.lng}&zoom=15&size=400x200&markers=color:red%7C${alert.lat},${alert.lng}&key=UNGA_GOOGLE_MAPS_API_KEY`} 
+                      alt="Map"
+                      className="w-full h-full object-cover"
+                    />
                   </div>
+
+                  {/* Google Maps Redirect Button */}
+                  <a 
+                    href={`https://www.google.com/maps?q=${alert.lat},${alert.lng}`} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="block w-full bg-blue-600 text-white text-center py-2 rounded-lg hover:bg-blue-700 font-bold transition mb-3"
+                  >
+                    📍 View Location on Google Maps
+                  </a>
 
                   {/* Audio Player */}
                   {alert.audio_url && (
