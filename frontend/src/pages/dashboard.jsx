@@ -22,25 +22,42 @@ export default function Dashboard() {
     audioRef.current.loop = true;
   }, []);
 
-  // ✅ SOS actual function (Countdown illama direct ah)
+    // ✅ SOS actual function (Fast Alert)
   const handleSOS = useCallback(async () => {
     setLoading(true);
 
+    let latitude = 0.0;
+    let longitude = 0.0;
+
     try {
-      // 1. Location edukka (Timeout 30s)
+      // 💡 5 seconds mattum wait pandrom (Fast alert ku)
       const position = await new Promise((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(resolve, reject, {
-          enableHighAccuracy: true,
-          timeout: 30000,
-          maximumAge: 0
-        });
+        const timeoutId = setTimeout(() => reject(new Error("Location timeout")), 5000);
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            clearTimeout(timeoutId);
+            resolve(pos);
+          },
+          (err) => {
+            clearTimeout(timeoutId);
+            reject(err);
+          },
+          { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+        );
       });
 
-      const { latitude, longitude } = position.coords;
+      latitude = position.coords.latitude;
+      longitude = position.coords.longitude;
+    } catch (locationError) {
+      console.log("Location not found in 5s, sending SOS without exact location.");
+      // Location kidaikala na, 0.0 anuppuvom (illa pazhaya location)
+    }
+
+    // 💡 Location kidaithalum, illanalum udane alert anuppuvom
+    try {
       const username = localStorage.getItem('username');
       let emergencyContact = '';
 
-      // 💡 REGISTER PANNALA NA NUMBER KEKKANUM
       if (!username) {
         emergencyContact = prompt("⚠️ SOS Alert! Please enter your emergency contact number (with country code, e.g., 919876543210):");
         
@@ -52,7 +69,7 @@ export default function Dashboard() {
         }
       }
 
-      // 2. Backend-ku data anuppu
+      // Backend-ku anuppu (5 seconds la mudinjidum)
       const res = await axios.post(
         'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
         { 
@@ -63,9 +80,9 @@ export default function Dashboard() {
         }
       );
 
-      setSuccess(true);
+      setSuccess(true); // ✅ Alert Sent
 
-      // 3. 🎤 Audio record (5 seconds) - History-ku evidence
+      // 🎤 Audio record (Background la)
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const mediaRecorder = new MediaRecorder(stream);
