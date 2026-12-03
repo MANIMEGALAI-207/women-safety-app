@@ -20,7 +20,7 @@ export default function Dashboard() {
     audioRef.current.loop = true;
   }, []);
 
-  // ✅ SOS actual function (Fast + Correct Location)
+  // ✅ SOS actual function (No Default Location)
   const handleSOS = useCallback(async () => {
     setLoading(true);
 
@@ -37,73 +37,75 @@ export default function Dashboard() {
       }
     }
 
-    // Location edukka try pandrom (Wait panna maatom)
-    let latitude = 11.0168; // Fallback
-    let longitude = 76.9558;
-
+    // 💡 Location edukka try pandrom (Default Coimbatore illa)
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          latitude = pos.coords.latitude;
-          longitude = pos.coords.longitude;
-          console.log("✅ Exact GPS Found");
-        },
-        (err) => {
-          console.log("⚠️ GPS failed, using fallback");
-        },
-        { enableHighAccuracy: true, timeout: 2000, maximumAge: 0 } // 2 seconds mattum wait
-      );
-    }
-
-    // Alert ah udane anuppu (2 seconds kooda aagadhu)
-    try {
-      const res = await axios.post(
-        'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
-        { 
-          lat: latitude, 
-          lng: longitude, 
-          username: username || 'Guest',
-          emergency_contact: emergencyContact 
-        }
-      );
-
-      setSuccess(true);
-      setLoading(false);
-
-      // Audio record (Background la)
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const mediaRecorder = new MediaRecorder(stream);
-        const audioChunks = [];
-
-        mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
-
-        mediaRecorder.onstop = async () => {
+        async (position) => {
+          const { latitude, longitude } = position.coords;
+          
           try {
-            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-            const formData = new FormData();
-            formData.append('audio', audioBlob, 'sos_audio.webm');
-
-            await axios.post(
-              `https://women-safety-backend-1-34sx.onrender.com/api/sos/${res.data.id}/upload-audio/`,
-              formData,
-              { headers: { 'Content-Type': 'multipart/form-data' } }
+            // 1. Current Location ah udane anuppu
+            const res = await axios.post(
+              'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
+              { 
+                lat: latitude, 
+                lng: longitude, 
+                username: username || 'Guest',
+                emergency_contact: emergencyContact 
+              }
             );
-          } catch (err) {
-            console.error('Audio upload failed:', err);
-          } finally {
-            stream.getTracks().forEach((track) => track.stop());
-          }
-        };
 
-        mediaRecorder.start();
-        setTimeout(() => mediaRecorder.stop(), 5000);
-      } catch (audioErr) {
-        console.error('Audio record failed:', audioErr);
-      }
-    } catch (error) {
-      console.error('SOS failed:', error);
-      alert('⚠️ SOS failed! Please check internet.');
+            setSuccess(true);
+            setLoading(false);
+
+            // 2. 🎤 Audio record (Background la)
+            try {
+              const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+              const mediaRecorder = new MediaRecorder(stream);
+              const audioChunks = [];
+
+              mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+
+              mediaRecorder.onstop = async () => {
+                try {
+                  const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                  const formData = new FormData();
+                  formData.append('audio', audioBlob, 'sos_audio.webm');
+
+                  await axios.post(
+                    `https://women-safety-backend-1-34sx.onrender.com/api/sos/${res.data.id}/upload-audio/`,
+                    formData,
+                    { headers: { 'Content-Type': 'multipart/form-data' } }
+                  );
+                } catch (err) {
+                  console.error('Audio upload failed:', err);
+                } finally {
+                  stream.getTracks().forEach((track) => track.stop());
+                }
+              };
+
+              mediaRecorder.start();
+              setTimeout(() => mediaRecorder.stop(), 5000);
+            } catch (audioErr) {
+              console.error('Audio record failed:', audioErr);
+            }
+
+          } catch (error) {
+            console.error('SOS failed:', error);
+            alert('⚠️ SOS failed! Please check internet.');
+            setLoading(false);
+          }
+        },
+        (error) => {
+          // 🔴 GPS Fail aana (Location kidaikala)
+          console.error('Location error:', error);
+          alert('⚠️ Location not found. Please turn on GPS and try again!');
+          setLoading(false);
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 } // 15 Seconds wait
+      );
+    } else {
+      alert('Geolocation is not supported by this browser.');
       setLoading(false);
     }
   }, []);
