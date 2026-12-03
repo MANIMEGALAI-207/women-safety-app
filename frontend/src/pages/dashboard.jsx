@@ -20,7 +20,7 @@ export default function Dashboard() {
     audioRef.current.loop = true;
   }, []);
 
-  // ✅ SOS actual function (Munnadi mathiri Fast Alert)
+    // ✅ SOS actual function (Debug Location)
   const handleSOS = useCallback(async () => {
     setLoading(true);
 
@@ -37,55 +37,78 @@ export default function Dashboard() {
       }
     }
 
-    // 💡 Location wait panna maatom. Direct ah alert anuppuvom (Munnadi mathiri)
-    try {
-      const res = await axios.post(
-        'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
-        { 
-          lat: 11.0168, // Default location (Fast Alert)
-          lng: 76.9558, 
-          username: username || 'Guest',
-          emergency_contact: emergencyContact 
-        }
-      );
-
-      setSuccess(true);
-      setLoading(false);
-
-      // 🎤 Audio record (Background la)
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const mediaRecorder = new MediaRecorder(stream);
-        const audioChunks = [];
-
-        mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
-
-        mediaRecorder.onstop = async () => {
+    // 💡 Location edukka try pandrom
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          const { latitude, longitude } = position.coords;
+          
+          // 💡 DEBUG: Location ah kaattu (Phone la alert ah paakalam)
+          alert(`Location Found: ${latitude}, ${longitude}`);
+          
           try {
-            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-            const formData = new FormData();
-            formData.append('audio', audioBlob, 'sos_audio.webm');
-
-            await axios.post(
-              `https://women-safety-backend-1-34sx.onrender.com/api/sos/${res.data.id}/upload-audio/`,
-              formData,
-              { headers: { 'Content-Type': 'multipart/form-data' } }
+            // 1. Current Location ah backend-ku anuppu
+            const res = await axios.post(
+              'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
+              { 
+                lat: latitude, 
+                lng: longitude, 
+                username: username || 'Guest',
+                emergency_contact: emergencyContact 
+              }
             );
-          } catch (err) {
-            console.error('Audio upload failed:', err);
-          } finally {
-            stream.getTracks().forEach((track) => track.stop());
-          }
-        };
 
-        mediaRecorder.start();
-        setTimeout(() => mediaRecorder.stop(), 5000);
-      } catch (audioErr) {
-        console.error('Audio record failed:', audioErr);
-      }
-    } catch (error) {
-      console.error('SOS failed:', error);
-      alert('⚠️ SOS failed! Please check internet.');
+            setSuccess(true);
+            setLoading(false);
+
+            // 2. 🎤 Audio record
+            try {
+              const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+              const mediaRecorder = new MediaRecorder(stream);
+              const audioChunks = [];
+
+              mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+
+              mediaRecorder.onstop = async () => {
+                try {
+                  const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                  const formData = new FormData();
+                  formData.append('audio', audioBlob, 'sos_audio.webm');
+
+                  await axios.post(
+                    `https://women-safety-backend-1-34sx.onrender.com/api/sos/${res.data.id}/upload-audio/`,
+                    formData,
+                    { headers: { 'Content-Type': 'multipart/form-data' } }
+                  );
+                } catch (err) {
+                  console.error('Audio upload failed:', err);
+                } finally {
+                  stream.getTracks().forEach((track) => track.stop());
+                }
+              };
+
+              mediaRecorder.start();
+              setTimeout(() => mediaRecorder.stop(), 5000);
+            } catch (audioErr) {
+              console.error('Audio record failed:', audioErr);
+            }
+
+          } catch (error) {
+            console.error('SOS failed:', error);
+            alert('⚠️ SOS failed! Please check internet.');
+            setLoading(false);
+          }
+        },
+        (error) => {
+          // 🔴 GPS Fail aana
+          console.error('Location error:', error);
+          alert(`Location Error: ${error.message}`);
+          setLoading(false);
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 } // 15 seconds
+      );
+    } else {
+      alert('Geolocation is not supported by this browser.');
       setLoading(false);
     }
   }, []);
