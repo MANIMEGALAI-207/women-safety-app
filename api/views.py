@@ -1,5 +1,4 @@
-from rest_framework.decorators import api_view, parser_classes, permission_classes
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.decorators import api_view, parser_classes
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser, FormParser
 from django.contrib.auth import authenticate
@@ -9,14 +8,9 @@ from .serializers import SOSRequestSerializer
 import requests
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated]) # 🔒 Login thevai
 def sos_list(request):
-    # 💡 Police na ellar alerts ah paakalam, illa na avanga alerts mattum
-    if request.user.is_police:
-        alerts = SOSRequest.objects.filter(status='pending').order_by('-created_at')
-    else:
-        alerts = SOSRequest.objects.filter(status='pending', user=request.user).order_by('-created_at')
-    
+    # 💡 Ippo yaaru venum naalum alerts ah paakalam (Pazhaya mathiri)
+    alerts = SOSRequest.objects.filter(status='pending').order_by('-created_at')
     serializer = SOSRequestSerializer(alerts, many=True)
     return Response(serializer.data)
 
@@ -54,7 +48,7 @@ def sos_create(request):
             if len(phone) == 10: 
                 phone = '91' + phone
         else:
-            phone = '918015047743'  # Fallback
+            phone = '918015047743'
         
         message = f"🚨 SOS Alert! I need help. Location: https://maps.google.com/?q={sos.lat},{sos.lng}"
 
@@ -75,15 +69,9 @@ def sos_create(request):
         return Response({'error': str(e)}, status=500)
 
 @api_view(['PATCH'])
-@permission_classes([IsAuthenticated]) # 🔒 Login thevai
 def resolve_sos(request, sos_id):
     try:
-        # Police na ellathayum resolve pannalam, illa na avanga alert ah mattum
-        if request.user.is_police:
-            sos = SOSRequest.objects.get(id=sos_id)
-        else:
-            sos = SOSRequest.objects.get(id=sos_id, user=request.user)
-            
+        sos = SOSRequest.objects.get(id=sos_id)
         sos.status = 'resolved'
         sos.save()
         return Response({'message': 'Resolved successfully'})
@@ -110,7 +98,6 @@ def register_user(request):
         email = request.data.get('email')
         password = request.data.get('password')
         emergency_contact = request.data.get('emergency_contact', '')
-        is_police = request.data.get('is_police', False) # 💡 Police flag
         
         if User.objects.filter(username=username).exists():
             return Response({'error': 'Username already exists'}, status=400)
@@ -119,13 +106,12 @@ def register_user(request):
             username=username, 
             email=email, 
             password=password,
-            emergency_contact=emergency_contact,
-            is_police=is_police
+            emergency_contact=emergency_contact
         )
         refresh = RefreshToken.for_user(user)
         
         return Response({
-            'user': {'id': user.id, 'username': user.username, 'is_police': user.is_police},
+            'user': {'id': user.id, 'username': user.username},
             'access': str(refresh.access_token),
             'refresh': str(refresh),
         }, status=201)
@@ -146,7 +132,7 @@ def login_user(request):
         refresh = RefreshToken.for_user(user)
         
         return Response({
-            'user': {'id': user.id, 'username': user.username, 'is_police': user.is_police},
+            'user': {'id': user.id, 'username': user.username},
             'access': str(refresh.access_token),
             'refresh': str(refresh),
         }, status=200)
