@@ -7,9 +7,12 @@ class SOSRequestSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SOSRequest
-        fields = ('id', 'user_name', 'lat', 'lng', 'status', 'created_at', 'audio_url')
+        fields = ('id', 'user_name', 'lat', 'lng', 'status', 'created_at', 'audio_url', 'emergency_contact')
 
     def get_audio_url(self, obj):
         if obj.audio:
+            request = self.context.get('request')
+            if request:
+                return request.build_absolute_uri(obj.audio.url)
             return f"https://women-safety-backend-1-34sx.onrender.com{obj.audio.url}"
         return None

@@ -16,8 +16,9 @@ export default function SafeRoute() {
   const [destination, setDestination] = useState('');
   const [route, setRoute] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [isSafe, setIsSafe] = useState(false); // 💡 Puthu state
 
-  // 💡 Font Load Panna Code
+  // Font Load
   useEffect(() => {
     const link = document.createElement('link');
     link.href = 'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap';
@@ -41,9 +42,9 @@ export default function SafeRoute() {
     }
 
     setLoading(true);
+    setIsSafe(false); // 💡 Route pōdum pōthu reset
 
     try {
-      // 1. Destination address-ah coordinates-ku maathu (Nominatim API - Free)
       const geocodeRes = await fetch(
         `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(destination)}`,
         { headers: { 'User-Agent': 'WomenSafetyApp' } }
@@ -59,14 +60,12 @@ export default function SafeRoute() {
       const destCoords = [parseFloat(geocodeData[0].lat), parseFloat(geocodeData[0].lon)];
       setDestinationCoords(destCoords);
 
-      // 2. OSRM API vachu real route edukka (Free, API Key thevai illa)
       const routeRes = await fetch(
         `https://router.project-osrm.org/route/v1/driving/${currentLocation[1]},${currentLocation[0]};${destCoords[1]},${destCoords[0]}?overview=full&geometries=geojson`
       );
       const routeData = await routeRes.json();
 
       if (routeData.routes.length > 0) {
-        // 3. Route-ah lat/lng pairs-ku maathu
         const coordinates = routeData.routes[0].geometry.coordinates.map(coord => [coord[1], coord[0]]);
         setRoute(coordinates);
       }
@@ -78,8 +77,14 @@ export default function SafeRoute() {
     }
   };
 
+  // 💡 I Reached Safely Function
+  const handleReachSafely = () => {
+    setIsSafe(true);
+    setRoute([]); // Route clear pannu
+    alert("✅ You have reached safely! No SOS will be sent.");
+  };
+
   return (
-    // 💡 Main div-la font-['Poppins'] class add panniruken
     <div className="min-h-screen bg-gray-100 p-6 font-['Poppins']">
       <h1 className="text-3xl font-bold text-purple-700 mb-6">🗺️ Safe Route</h1>
 
@@ -101,8 +106,27 @@ export default function SafeRoute() {
         </button>
       </div>
 
-      {/* 💡 Map-ku ulla font affect aagakoodathu, adhanaala map-a velila vachiruken */}
-      <div className="h-[500px] rounded-xl overflow-hidden shadow-lg">
+      {/* 💡 I Reached Safely Button */}
+      {route.length > 0 && !isSafe && (
+        <div className="bg-white p-4 rounded-xl shadow mb-6 text-center border-l-4 border-blue-500">
+          <p className="text-gray-600 mb-3 font-medium">Journey Started. Are you safe?</p>
+          <button
+            onClick={handleReachSafely}
+            className="bg-green-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-green-700 transition shadow-lg"
+          >
+            ✅ I Reached Safely
+          </button>
+        </div>
+      )}
+
+      {isSafe && (
+        <div className="bg-green-100 p-4 rounded-xl shadow mb-6 text-center text-green-800 font-bold text-lg">
+          🎉 You are marked safe for this journey!
+        </div>
+      )}
+
+      {/* Map */}
+      <div className="h-[500px] rounded-xl overflow-hidden shadow-lg relative z-0">
         <MapContainer center={currentLocation} zoom={13} style={{ height: '100%', width: '100%' }}>
           <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
           

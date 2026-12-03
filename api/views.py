@@ -9,9 +9,9 @@ import requests
 
 @api_view(['GET'])
 def sos_list(request):
-    # 💡 Ippo yaaru venum naalum alerts ah paakalam (Pazhaya mathiri)
     alerts = SOSRequest.objects.filter(status='pending').order_by('-created_at')
-    serializer = SOSRequestSerializer(alerts, many=True)
+    # 💡 Context ah anuppuvom (Audio URL correct ah vara)
+    serializer = SOSRequestSerializer(alerts, many=True, context={'request': request})
     return Response(serializer.data)
 
 @api_view(['POST'])
@@ -26,11 +26,13 @@ def sos_create(request):
             except User.DoesNotExist:
                 pass
         
+        # 💡 Emergency contact ah save pandrom
         sos = SOSRequest.objects.create(
             user=user,
             lat=request.data.get('lat', 0.0),
             lng=request.data.get('lng', 0.0),
-            status='pending'
+            status='pending',
+            emergency_contact=request.data.get('emergency_contact', '') 
         )
 
         instance_id = 'instance195825'

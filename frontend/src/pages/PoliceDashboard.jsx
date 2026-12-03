@@ -1,11 +1,9 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import { useNavigate } from 'react-router-dom';
 
 export default function PoliceDashboard() {
   const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
 
   // Font Add
   useEffect(() => {
@@ -17,23 +15,10 @@ export default function PoliceDashboard() {
 
   const fetchAlerts = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-      if (!token) {
-        navigate('/login');
-        return;
-      }
-
-      const res = await axios.get('https://women-safety-backend-1-34sx.onrender.com/api/sos/list/', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      const res = await axios.get('https://women-safety-backend-1-34sx.onrender.com/api/sos/list/');
       setAlerts(res.data);
     } catch (error) {
       console.error("Fetch error:", error);
-      if (error.response?.status === 401) {
-        alert("Please login to view alerts.");
-        localStorage.clear();
-        navigate('/login');
-      }
     } finally {
       setLoading(false);
     }
@@ -48,10 +33,7 @@ export default function PoliceDashboard() {
   const handleResolve = async (id) => {
     setAlerts(alerts.filter(a => a.id !== id));
     try {
-      const token = localStorage.getItem('access_token');
-      await axios.patch(`https://women-safety-backend-1-34sx.onrender.com/api/sos/${id}/resolve/`, {}, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      await axios.patch(`https://women-safety-backend-1-34sx.onrender.com/api/sos/${id}/resolve/`);
     } catch (error) {
       console.error('Resolve error:', error);
       fetchAlerts();
@@ -85,8 +67,23 @@ export default function PoliceDashboard() {
                     ⏰ {new Date(alert.created_at).toLocaleString()}
                   </p>
 
-                  <div className="bg-blue-50 p-4 rounded-lg mb-4">
-                    <p className="text-sm text-blue-800 font-bold mb-2">📍 User's Location</p>
+                  {/* 💡 Emergency Contact (Puthu) */}
+                  {alert.emergency_contact && (
+                    <div className="bg-gray-50 p-3 rounded-lg mb-4 border border-gray-200">
+                      <p className="text-xs text-gray-500 font-bold mb-1">📞 Emergency Contact</p>
+                      <p className="text-sm font-bold text-gray-800 mb-2">{alert.emergency_contact}</p>
+                      <a 
+                        href={`tel:${alert.emergency_contact}`} 
+                        className="block w-full bg-green-600 text-white text-center py-2 rounded-lg hover:bg-green-700 font-bold transition"
+                      >
+                        📞 Call Now
+                      </a>
+                    </div>
+                  )}
+
+                  {/* Location */}
+                  <div className="bg-blue-50 p-3 rounded-lg mb-4">
+                    <p className="text-xs text-blue-800 font-bold mb-2">📍 User's Location</p>
                     <a 
                       href={`https://www.google.com/maps/search/?api=1&query=${alert.lat},${alert.lng}`} 
                       target="_blank" 
@@ -97,6 +94,7 @@ export default function PoliceDashboard() {
                     </a>
                   </div>
 
+                  {/* Audio */}
                   {alert.audio_url && (
                     <div className="mb-4">
                       <p className="text-xs text-gray-500 mb-1">🎤 Voice Evidence:</p>

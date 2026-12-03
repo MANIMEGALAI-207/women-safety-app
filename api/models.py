@@ -3,7 +3,7 @@ from django.contrib.auth.models import AbstractUser
 
 class User(AbstractUser):
     phone = models.CharField(max_length=15, blank=True)
-    emergency_contact = models.CharField(max_length=15, blank=True)  # <-- Ithu
+    emergency_contact = models.CharField(max_length=15, blank=True)
     is_police = models.BooleanField(default=False)
     
     def __str__(self):
@@ -29,6 +29,9 @@ class SOSRequest(models.Model):
     audio = models.FileField(upload_to='sos_audio/', null=True, blank=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     created_at = models.DateTimeField(auto_now_add=True)
+    
+    # 💡 Puthu field (History la kaatta)
+    emergency_contact = models.CharField(max_length=15, blank=True, null=True) 
 
     def __str__(self):
         if self.user:
