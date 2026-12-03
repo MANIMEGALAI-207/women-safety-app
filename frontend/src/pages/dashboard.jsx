@@ -22,67 +22,51 @@ export default function Dashboard() {
     audioRef.current.loop = true;
   }, []);
 
-    // ✅ SOS actual function (Fast Alert)
+  // ✅ SOS actual function (Instant Alert)
   const handleSOS = useCallback(async () => {
     setLoading(true);
 
-    let latitude = 0.0;
-    let longitude = 0.0;
+    // 1. Emergency Contact (Register pannala na kekkanum)
+    const username = localStorage.getItem('username');
+    let emergencyContact = '';
 
-    try {
-      // 💡 5 seconds mattum wait pandrom (Fast alert ku)
-      const position = await new Promise((resolve, reject) => {
-        const timeoutId = setTimeout(() => reject(new Error("Location timeout")), 5000);
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            clearTimeout(timeoutId);
-            resolve(pos);
-          },
-          (err) => {
-            clearTimeout(timeoutId);
-            reject(err);
-          },
-          { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
-        );
-      });
-
-      latitude = position.coords.latitude;
-      longitude = position.coords.longitude;
-    } catch (locationError) {
-      console.log("Location not found in 5s, sending SOS without exact location.");
-      // Location kidaikala na, 0.0 anuppuvom (illa pazhaya location)
+    if (!username) {
+      emergencyContact = prompt("⚠️ SOS Alert! Please enter your emergency contact number (with country code, e.g., 919876543210):");
+      if (!emergencyContact) {
+        alert("SOS Cancelled. Emergency number is required to send alert.");
+        setLoading(false);
+        setSuccess(false);
+        return; 
+      }
     }
 
-    // 💡 Location kidaithalum, illanalum udane alert anuppuvom
+    // 2. Alert ah UDANE anuppu (Location ku wait pannama)
     try {
-      const username = localStorage.getItem('username');
-      let emergencyContact = '';
-
-      if (!username) {
-        emergencyContact = prompt("⚠️ SOS Alert! Please enter your emergency contact number (with country code, e.g., 919876543210):");
-        
-        if (!emergencyContact) {
-          alert("SOS Cancelled. Emergency number is required to send alert.");
-          setLoading(false);
-          setSuccess(false);
-          return; 
-        }
-      }
-
-      // Backend-ku anuppu (5 seconds la mudinjidum)
       const res = await axios.post(
         'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
         { 
-          lat: latitude, 
-          lng: longitude, 
+          lat: 0.0, // Location wait pannama 0.0 anuppuvom
+          lng: 0.0,
           username: username || 'Guest',
           emergency_contact: emergencyContact 
         }
       );
 
-      setSuccess(true); // ✅ Alert Sent
+      setSuccess(true); // ✅ Alert Sent (Instant)
 
-      // 🎤 Audio record (Background la)
+      // 3. Location ah background la edukka try pannu
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          async (position) => {
+            // Location kidaicha odane, backend la atha update pannu (venumna)
+            console.log("Location found in background:", position.coords);
+          },
+          (error) => console.log("Background location error:", error),
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+      }
+
+      // 4. 🎤 Audio record (5 seconds) - Background la
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const mediaRecorder = new MediaRecorder(stream);
@@ -115,7 +99,7 @@ export default function Dashboard() {
       }
     } catch (error) {
       console.error('SOS failed:', error);
-      alert('⚠️ SOS failed! Please check location permissions or call 112 directly.');
+      alert('⚠️ SOS failed! Please check internet connection or call 112 directly.');
     } finally {
       setLoading(false);
     }
