@@ -27,10 +27,11 @@ export default function Dashboard() {
 
     try {
       const position = await new Promise((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(resolve, reject, {
-          enableHighAccuracy: true,
-          timeout: 10000,
-        });
+       navigator.geolocation.getCurrentPosition(resolve, reject, {
+  enableHighAccuracy: true,
+  timeout: 30000, // 30 seconds
+  maximumAge: 0
+});
       });
 
       const { latitude, longitude } = position.coords;
