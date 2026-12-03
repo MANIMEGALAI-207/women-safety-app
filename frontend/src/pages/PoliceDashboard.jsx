@@ -44,7 +44,7 @@ export default function PoliceDashboard() {
     <div className="min-h-screen bg-gray-50 p-6 font-['Poppins']">
       <div className="max-w-4xl mx-auto">
         <h1 className="text-3xl font-bold text-purple-700 mb-6 flex items-center gap-2">
-          📋 Alert History & Live Map
+          📋 Alert History
         </h1>
         
         {loading ? (
@@ -63,27 +63,18 @@ export default function PoliceDashboard() {
                     <span className="bg-red-100 text-red-600 text-xs px-2 py-1 rounded-full font-bold">PENDING</span>
                   </div>
                   
-                  <p className="text-gray-600 text-sm mb-2">
+                  <p className="text-gray-600 text-sm mb-4">
                     ⏰ {new Date(alert.created_at).toLocaleString()}
                   </p>
 
-                  {/* Google Maps Static Image */}
-                  <div className="h-40 w-full rounded-lg overflow-hidden mb-3 relative">
-                    <img 
-                      src={`https://maps.googleapis.com/maps/api/staticmap?center=${alert.lat},${alert.lng}&zoom=15&size=400x200&markers=color:red%7C${alert.lat},${alert.lng}&key=UNGA_GOOGLE_MAPS_API_KEY`} 
-                      alt="Map"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-
-                  {/* Google Maps Redirect Button */}
+                  {/* Location Button - Google Maps la direct ah open aagum */}
                   <a 
                     href={`https://www.google.com/maps?q=${alert.lat},${alert.lng}`} 
                     target="_blank" 
                     rel="noopener noreferrer"
-                    className="block w-full bg-blue-600 text-white text-center py-2 rounded-lg hover:bg-blue-700 font-bold transition mb-3"
+                    className="block w-full bg-blue-600 text-white text-center py-3 rounded-lg hover:bg-blue-700 font-bold transition mb-4 shadow-md"
                   >
-                    📍 View Location on Google Maps
+                    📍 Open Location in Google Maps
                   </a>
 
                   {/* Audio Player */}
