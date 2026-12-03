@@ -1,12 +1,13 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import axios from 'axios';
+import { useNavigate } from 'react-router-dom'; // History-ku poga
 
 export default function Dashboard() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [showFakeCall, setShowFakeCall] = useState(false);
-  const [countdown, setCountdown] = useState(null);
   const audioRef = useRef(null);
+  const navigate = useNavigate();
 
   // 💡 Font Add Panna Code
   useEffect(() => {
@@ -21,17 +22,18 @@ export default function Dashboard() {
     audioRef.current.loop = true;
   }, []);
 
-  // ✅ SOS actual function (API call + audio)
+  // ✅ SOS actual function (Countdown illama direct ah)
   const handleSOS = useCallback(async () => {
     setLoading(true);
 
     try {
+      // 1. Location edukka (Timeout 30s)
       const position = await new Promise((resolve, reject) => {
-       navigator.geolocation.getCurrentPosition(resolve, reject, {
-  enableHighAccuracy: true,
-  timeout: 30000, // 30 seconds
-  maximumAge: 0
-});
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 30000,
+          maximumAge: 0
+        });
       });
 
       const { latitude, longitude } = position.coords;
@@ -42,7 +44,6 @@ export default function Dashboard() {
       if (!username) {
         emergencyContact = prompt("⚠️ SOS Alert! Please enter your emergency contact number (with country code, e.g., 919876543210):");
         
-        // Number kudukkala na, SOS anuppakoodathu
         if (!emergencyContact) {
           alert("SOS Cancelled. Emergency number is required to send alert.");
           setLoading(false);
@@ -51,7 +52,7 @@ export default function Dashboard() {
         }
       }
 
-      // Backend-ku data anuppu
+      // 2. Backend-ku data anuppu
       const res = await axios.post(
         'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
         { 
@@ -64,7 +65,7 @@ export default function Dashboard() {
 
       setSuccess(true);
 
-      // 🎤 Audio record (5 seconds)
+      // 3. 🎤 Audio record (5 seconds) - History-ku evidence
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const mediaRecorder = new MediaRecorder(stream);
@@ -103,24 +104,6 @@ export default function Dashboard() {
     }
   }, []);
 
-  // ✅ Countdown start
-  const startSOSCountdown = () => {
-    if (loading) return;
-    setCountdown(5);
-  };
-
-  // ✅ Countdown timer
-  useEffect(() => {
-    if (countdown === null) return;
-    if (countdown === 0) {
-      handleSOS();
-      setCountdown(null);
-      return;
-    }
-    const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [countdown, handleSOS]);
-
   const handleFakeCall = () => {
     setShowFakeCall(true);
     if (audioRef.current) {
@@ -154,32 +137,23 @@ export default function Dashboard() {
       {success ? (
         <div className="bg-white p-8 rounded-2xl shadow-xl text-center max-w-md">
           <p className="text-2xl text-green-600 font-bold mb-4">✅ SOS Alert Sent!</p>
-          <p className="text-gray-600">Police will arrive soon.</p>
+          <p className="text-gray-600 mb-4">Audio & Location saved to history.</p>
+          <button 
+            onClick={() => navigate('/police')} 
+            className="bg-purple-600 text-white px-6 py-2 rounded-lg font-bold"
+          >
+            View My Alerts
+          </button>
         </div>
       ) : (
         <div className="flex flex-col items-center">
-          {countdown !== null ? (
-            <div className="flex flex-col items-center">
-              <div className="w-64 h-64 rounded-full bg-red-600 text-white flex flex-col items-center justify-center shadow-2xl">
-                <span className="text-7xl font-bold">{countdown}</span>
-                <span className="text-sm mt-2">Sending SOS...</span>
-              </div>
-              <button
-                onClick={() => setCountdown(null)}
-                className="mt-6 bg-gray-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-gray-700 transition"
-              >
-                ❌ Cancel
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={startSOSCountdown}
-              disabled={loading}
-              className="w-64 h-64 rounded-full bg-red-600 text-white text-4xl font-bold shadow-2xl hover:bg-red-700 transition disabled:opacity-50 animate-pulse"
-            >
-              {loading ? 'Sending...' : 'SOS'}
-            </button>
-          )}
+          <button
+            onClick={handleSOS}
+            disabled={loading}
+            className="w-64 h-64 rounded-full bg-red-600 text-white text-4xl font-bold shadow-2xl hover:bg-red-700 transition disabled:opacity-50 animate-pulse"
+          >
+            {loading ? 'Sending...' : 'SOS'}
+          </button>
 
           <button
             onClick={handleFakeCall}
