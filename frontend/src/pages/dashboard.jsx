@@ -5,7 +5,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [showFakeCall, setShowFakeCall] = useState(false);
-  const [currentLocation, setCurrentLocation] = useState(null); // Background location
+  const [currentLocation, setCurrentLocation] = useState(null);
   const audioRef = useRef(null);
 
   // Font Add
@@ -16,7 +16,7 @@ export default function Dashboard() {
     document.head.appendChild(link);
   }, []);
 
-  // 💡 App open aana odane background la location start pandrom (0 seconds ku help)
+  // 💡 App open aana odane background la location start pandrom
   useEffect(() => {
     if (navigator.geolocation) {
       const watchId = navigator.geolocation.watchPosition(
@@ -28,13 +28,13 @@ export default function Dashboard() {
           console.log("Location updated in background");
         },
         (error) => console.log("Background location error:", error),
-        { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 5000 }
       );
       return () => navigator.geolocation.clearWatch(watchId);
     }
   }, []);
 
-    // ✅ SOS actual function (2 Seconds Location Timeout)
+  // ✅ SOS actual function (Instant Alert)
   const handleSOS = useCallback(async () => {
     setLoading(true);
 
@@ -51,83 +51,66 @@ export default function Dashboard() {
       }
     }
 
-    // 💡 GPS Location edukka 2 seconds mattum wait pandrom
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const { latitude, longitude } = position.coords;
-          
-          try {
-            // 1. Location kedaicha odane backend-ku anuppu (Current Location)
-            const res = await axios.post(
-              'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
-              { 
-                lat: latitude, 
-                lng: longitude, 
-                username: username || 'Guest',
-                emergency_contact: emergencyContact 
-              }
-            );
+    // 💡 Ippo ready ah irukura location-ah eduthu udane anuppuvom
+    let latitude = currentLocation ? currentLocation.lat : 0.0; 
+    let longitude = currentLocation ? currentLocation.lng : 0.0;
 
-            setSuccess(true);
-            setLoading(false);
-
-            // 2. 🎤 Audio record (Background la)
-            try {
-              const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-              const mediaRecorder = new MediaRecorder(stream);
-              const audioChunks = [];
-
-              mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
-
-              mediaRecorder.onstop = async () => {
-                try {
-                  const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-                  const formData = new FormData();
-                  formData.append('audio', audioBlob, 'sos_audio.webm');
-
-                  await axios.post(
-                    `https://women-safety-backend-1-34sx.onrender.com/api/sos/${res.data.id}/upload-audio/`,
-                    formData,
-                    { headers: { 'Content-Type': 'multipart/form-data' } }
-                  );
-                } catch (err) {
-                  console.error('Audio upload failed:', err);
-                } finally {
-                  stream.getTracks().forEach((track) => track.stop());
-                }
-              };
-
-              mediaRecorder.start();
-              setTimeout(() => mediaRecorder.stop(), 5000);
-            } catch (audioErr) {
-              console.error('Audio record failed:', audioErr);
-            }
-
-          } catch (error) {
-            console.error('SOS failed:', error);
-            alert('⚠️ SOS failed! Please check internet.');
-            setLoading(false);
-          }
-        },
-        (error) => {
-          // Location edukka mudiyala na (GPS off ah irundha)
-          console.error('Location error:', error);
-          alert('⚠️ Please turn on your GPS/Location and try again!');
-          setLoading(false);
-        },
-        { enableHighAccuracy: true, timeout: 2000, maximumAge: 0 } // 2 seconds timeout
+    try {
+      // 1. UDANE Alert anuppu
+      const res = await axios.post(
+        'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
+        { 
+          lat: latitude, 
+          lng: longitude, 
+          username: username || 'Guest',
+          emergency_contact: emergencyContact 
+        }
       );
-    } else {
-      alert('Geolocation is not supported by this browser.');
+
+      setSuccess(true);
+      setLoading(false);
+
+      // 2. 🎤 Audio record (Background la)
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mediaRecorder = new MediaRecorder(stream);
+        const audioChunks = [];
+
+        mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+
+        mediaRecorder.onstop = async () => {
+          try {
+            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+            const formData = new FormData();
+            formData.append('audio', audioBlob, 'sos_audio.webm');
+
+            await axios.post(
+              `https://women-safety-backend-1-34sx.onrender.com/api/sos/${res.data.id}/upload-audio/`,
+              formData,
+              { headers: { 'Content-Type': 'multipart/form-data' } }
+            );
+          } catch (err) {
+            console.error('Audio upload failed:', err);
+          } finally {
+            stream.getTracks().forEach((track) => track.stop());
+          }
+        };
+
+        mediaRecorder.start();
+        setTimeout(() => mediaRecorder.stop(), 5000);
+      } catch (audioErr) {
+        console.error('Audio record failed:', audioErr);
+      }
+    } catch (error) {
+      console.error('SOS failed:', error);
+      alert('⚠️ SOS failed! Please check internet.');
       setLoading(false);
     }
-  }, []);
+  }, [currentLocation]);
 
-  // I am Safe (Cancel Alert) - (Pazhaya mathiri)
+  // I am Safe (Cancel Alert)
   const handleIAmSafe = async () => {
     if (!success) return;
-    // Backend la alert ah resolve pannalam (Venum na)
     alert("✅ You are marked safe!");
     setSuccess(false);
   };
