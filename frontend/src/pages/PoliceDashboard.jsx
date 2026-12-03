@@ -4,6 +4,7 @@ import axios from 'axios';
 export default function PoliceDashboard() {
   const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [copiedId, setCopiedId] = useState(null);
 
   // Font Add
   useEffect(() => {
@@ -40,6 +41,13 @@ export default function PoliceDashboard() {
     }
   };
 
+  const copyLocation = (lat, lng, id) => {
+    const locationText = `${lat}, ${lng}`;
+    navigator.clipboard.writeText(locationText);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000); // 2 seconds la clear aagum
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 p-6 font-['Poppins']">
       <div className="max-w-4xl mx-auto">
@@ -67,15 +75,25 @@ export default function PoliceDashboard() {
                     ⏰ {new Date(alert.created_at).toLocaleString()}
                   </p>
 
-                  {/* Location Button - Google Maps la direct ah open aagum */}
-                  <a 
-                    href={`https://www.google.com/maps?q=${alert.lat},${alert.lng}`} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="block w-full bg-blue-600 text-white text-center py-3 rounded-lg hover:bg-blue-700 font-bold transition mb-4 shadow-md"
-                  >
-                    📍 Open Location in Google Maps
-                  </a>
+                  {/* Location Coordinates */}
+                  <div className="bg-gray-100 p-3 rounded-lg mb-4 flex justify-between items-center">
+                    <div>
+                      <p className="text-xs text-gray-500 font-bold">📍 LOCATION</p>
+                      <p className="text-sm text-gray-800 font-mono">
+                        {alert.lat.toFixed(5)}, {alert.lng.toFixed(5)}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => copyLocation(alert.lat, alert.lng, alert.id)}
+                      className={`px-4 py-2 rounded-lg font-bold text-sm transition ${
+                        copiedId === alert.id 
+                          ? 'bg-green-100 text-green-700' 
+                          : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                      }`}
+                    >
+                      {copiedId === alert.id ? '✓ Copied!' : '📋 Copy'}
+                    </button>
+                  </div>
 
                   {/* Audio Player */}
                   {alert.audio_url && (
