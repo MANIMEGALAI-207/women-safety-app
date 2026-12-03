@@ -1,5 +1,16 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
+import L from 'leaflet';
+
+// Leaflet icon fix
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
+  iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
+  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
+});
 
 export default function PoliceDashboard() {
   const [alerts, setAlerts] = useState([]);
@@ -63,24 +74,35 @@ export default function PoliceDashboard() {
                     <span className="bg-red-100 text-red-600 text-xs px-2 py-1 rounded-full font-bold">PENDING</span>
                   </div>
                   
-                  <p className="text-gray-600 text-sm mb-4">
+                  <p className="text-gray-600 text-sm mb-2">
                     ⏰ {new Date(alert.created_at).toLocaleString()}
                   </p>
 
-                  {/* View on Map Button */}
-                  <div className="bg-gray-100 p-3 rounded-lg mb-4">
-                    <p className="text-xs text-gray-500 font-bold mb-2">📍 LOCATION</p>
-                    <p className="text-sm text-gray-800 font-mono mb-3">
-                      {alert.lat.toFixed(5)}, {alert.lng.toFixed(5)}
-                    </p>
-                    <a 
-                      href={`https://www.google.com/maps/search/?api=1&query=${alert.lat},${alert.lng}`} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="block w-full bg-blue-600 text-white text-center py-2 rounded-lg hover:bg-blue-700 font-bold transition shadow"
+                  {/* Map Container */}
+                  <div className="h-48 w-full rounded-lg overflow-hidden mb-3 relative z-0">
+                    <MapContainer 
+                      center={[alert.lat, alert.lng]} 
+                      zoom={15} 
+                      style={{ height: '100%', width: '100%' }}
+                      zoomControl={false}
                     >
-                      🗺️ View on Map
-                    </a>
+                      <TileLayer url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png" />
+                      <Marker position={[alert.lat, alert.lng]}>
+                        <Popup>
+                          <div className="text-center">
+                            <p className="font-bold mb-2">SOS Location</p>
+                            <a 
+                              href={`https://www.google.com/maps/search/?api=1&query=${alert.lat},${alert.lng}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-blue-600 underline text-sm font-bold"
+                            >
+                              Open in Google Maps
+                            </a>
+                          </div>
+                        </Popup>
+                      </Marker>
+                    </MapContainer>
                   </div>
 
                   {/* Audio Player */}
