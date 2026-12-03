@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
 
 export default function PoliceDashboard() {
   const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
   // Font Add
   useEffect(() => {
@@ -15,10 +17,23 @@ export default function PoliceDashboard() {
 
   const fetchAlerts = async () => {
     try {
-      const res = await axios.get('https://women-safety-backend-1-34sx.onrender.com/api/sos/list/');
+      const token = localStorage.getItem('access_token');
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+
+      const res = await axios.get('https://women-safety-backend-1-34sx.onrender.com/api/sos/list/', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       setAlerts(res.data);
     } catch (error) {
       console.error("Fetch error:", error);
+      if (error.response?.status === 401) {
+        alert("Please login to view alerts.");
+        localStorage.clear();
+        navigate('/login');
+      }
     } finally {
       setLoading(false);
     }
@@ -33,7 +48,10 @@ export default function PoliceDashboard() {
   const handleResolve = async (id) => {
     setAlerts(alerts.filter(a => a.id !== id));
     try {
-      await axios.patch(`https://women-safety-backend-1-34sx.onrender.com/api/sos/${id}/resolve/`);
+      const token = localStorage.getItem('access_token');
+      await axios.patch(`https://women-safety-backend-1-34sx.onrender.com/api/sos/${id}/resolve/`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
     } catch (error) {
       console.error('Resolve error:', error);
       fetchAlerts();
@@ -67,23 +85,18 @@ export default function PoliceDashboard() {
                     ⏰ {new Date(alert.created_at).toLocaleString()}
                   </p>
 
-                  {/* Location Box with Direct Google Maps Button */}
                   <div className="bg-blue-50 p-4 rounded-lg mb-4">
-                    <p className="text-sm text-blue-800 font-bold mb-2">📍 User's Current Location</p>
-                    <p className="text-xs text-gray-600 mb-3 font-mono">
-                      Lat: {alert.lat}, Lng: {alert.lng}
-                    </p>
+                    <p className="text-sm text-blue-800 font-bold mb-2">📍 User's Location</p>
                     <a 
                       href={`https://www.google.com/maps/search/?api=1&query=${alert.lat},${alert.lng}`} 
                       target="_blank" 
                       rel="noopener noreferrer"
                       className="block w-full bg-blue-600 text-white text-center py-2 rounded-lg hover:bg-blue-700 font-bold transition shadow-sm"
                     >
-                      📍 View Exact Location on Map
+                      🗺️ View on Map
                     </a>
                   </div>
 
-                  {/* Audio Player */}
                   {alert.audio_url && (
                     <div className="mb-4">
                       <p className="text-xs text-gray-500 mb-1">🎤 Voice Evidence:</p>

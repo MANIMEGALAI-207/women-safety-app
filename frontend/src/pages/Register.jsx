@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'; // 💡 useEffect add panniruken
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 
@@ -6,11 +6,11 @@ export default function Register() {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
   const [emergencyContact, setEmergencyContact] = useState(''); 
+  const [isPolice, setIsPolice] = useState(false); // 💡 Police flag
+  const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  // 💡 Font Load Panna Code
   useEffect(() => {
     const link = document.createElement('link');
     link.href = 'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap';
@@ -25,18 +25,17 @@ export default function Register() {
         username,
         email,
         password,
-        password2: password,
         emergency_contact: emergencyContact,
+        is_police: isPolice // ✅ Itha anuppu
       });
       alert('Registration successful! Please login.');
       navigate('/login');
     } catch (err) {
-      setError(err.response?.data?.username?.[0] || 'Registration failed');
+      setError(err.response?.data?.error || 'Registration failed');
     }
   };
 
   return (
-    // 💡 Main div-la font-['Poppins'] class add panniruken
     <div className="min-h-screen bg-gradient-to-br from-pink-100 to-purple-100 flex items-center justify-center p-6 font-['Poppins']">
       <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md">
         <h1 className="text-3xl font-bold text-purple-700 text-center mb-6">Register</h1>
@@ -87,6 +86,17 @@ export default function Register() {
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
               required
             />
+          </div>
+
+          {/* 💡 Police Checkbox */}
+          <div className="flex items-center">
+            <input 
+              type="checkbox" 
+              checked={isPolice} 
+              onChange={(e) => setIsPolice(e.target.checked)} 
+              className="mr-2 w-4 h-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
+            />
+            <label className="text-sm text-gray-700">Register as Police Officer</label>
           </div>
 
           <button
