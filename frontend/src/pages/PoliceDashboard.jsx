@@ -88,7 +88,7 @@ export default function PoliceDashboard() {
                       style={{ height: '100%', width: '100%' }}
                       zoomControl={false}
                     >
-                      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                      
                       <Marker position={[alert.lat, alert.lng]}>
                         <Popup>SOS Location</Popup>
                       </Marker>
