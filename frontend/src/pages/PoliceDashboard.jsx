@@ -55,7 +55,7 @@ export default function PoliceDashboard() {
     <div className="min-h-screen bg-gray-50 p-6 font-['Poppins']">
       <div className="max-w-4xl mx-auto">
         <h1 className="text-3xl font-bold text-purple-700 mb-6 flex items-center gap-2">
-          📋 Alert History
+          📋 Alert History & Live Map
         </h1>
         
         {loading ? (
@@ -78,24 +78,24 @@ export default function PoliceDashboard() {
                     ⏰ {new Date(alert.created_at).toLocaleString()}
                   </p>
 
-                  {/* Map Container */}
-                  <div className="h-48 w-full rounded-lg overflow-hidden mb-3 relative z-0">
+                  {/* Map Container (OpenStreetMap) */}
+                  <div className="h-40 w-full rounded-lg overflow-hidden mb-3 relative z-0">
                     <MapContainer 
                       center={[alert.lat, alert.lng]} 
                       zoom={15} 
                       style={{ height: '100%', width: '100%' }}
                       zoomControl={false}
                     >
-                      <TileLayer url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png" />
+                      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
                       <Marker position={[alert.lat, alert.lng]}>
                         <Popup>
                           <div className="text-center">
-                            <p className="font-bold mb-2">SOS Location</p>
+                            <p className="font-bold mb-1">📍 SOS Location</p>
                             <a 
                               href={`https://www.google.com/maps/search/?api=1&query=${alert.lat},${alert.lng}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-blue-600 underline text-sm font-bold"
+                              className="text-blue-600 underline text-xs font-bold"
                             >
                               Open in Google Maps
                             </a>
