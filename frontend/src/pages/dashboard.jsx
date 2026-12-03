@@ -34,7 +34,7 @@ export default function Dashboard() {
     }
   }, []);
 
-  // ✅ SOS actual function (Instant Alert)
+   // ✅ SOS actual function (Instant Alert + Last Known Location)
   const handleSOS = useCallback(async () => {
     setLoading(true);
 
@@ -51,62 +51,79 @@ export default function Dashboard() {
       }
     }
 
-    // 💡 Ippo ready ah irukura location-ah eduthu udane anuppuvom
-    let latitude = currentLocation ? currentLocation.lat : 0.0; 
-    let longitude = currentLocation ? currentLocation.lng : 0.0;
-
-    try {
-      // 1. UDANE Alert anuppu
-      const res = await axios.post(
-        'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
-        { 
-          lat: latitude, 
-          lng: longitude, 
-          username: username || 'Guest',
-          emergency_contact: emergencyContact 
-        }
-      );
-
-      setSuccess(true);
-      setLoading(false);
-
-      // 2. 🎤 Audio record (Background la)
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const mediaRecorder = new MediaRecorder(stream);
-        const audioChunks = [];
-
-        mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
-
-        mediaRecorder.onstop = async () => {
+    // 💡 Last Known Location ah udane edukka try pandrom
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          // 🟢 Exact Current Location Kidaichidhu!
+          const { latitude, longitude } = position.coords;
+          
           try {
-            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-            const formData = new FormData();
-            formData.append('audio', audioBlob, 'sos_audio.webm');
-
-            await axios.post(
-              `https://women-safety-backend-1-34sx.onrender.com/api/sos/${res.data.id}/upload-audio/`,
-              formData,
-              { headers: { 'Content-Type': 'multipart/form-data' } }
+            // 1. Backend-ku anuppu
+            const res = await axios.post(
+              'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
+              { 
+                lat: latitude, 
+                lng: longitude, 
+                username: username || 'Guest',
+                emergency_contact: emergencyContact 
+              }
             );
-          } catch (err) {
-            console.error('Audio upload failed:', err);
-          } finally {
-            stream.getTracks().forEach((track) => track.stop());
-          }
-        };
 
-        mediaRecorder.start();
-        setTimeout(() => mediaRecorder.stop(), 5000);
-      } catch (audioErr) {
-        console.error('Audio record failed:', audioErr);
-      }
-    } catch (error) {
-      console.error('SOS failed:', error);
-      alert('⚠️ SOS failed! Please check internet.');
+            setSuccess(true);
+            setLoading(false);
+
+            // 🎤 Audio record (Background la)
+            try {
+              const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+              const mediaRecorder = new MediaRecorder(stream);
+              const audioChunks = [];
+
+              mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+
+              mediaRecorder.onstop = async () => {
+                try {
+                  const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                  const formData = new FormData();
+                  formData.append('audio', audioBlob, 'sos_audio.webm');
+
+                  await axios.post(
+                    `https://women-safety-backend-1-34sx.onrender.com/api/sos/${res.data.id}/upload-audio/`,
+                    formData,
+                    { headers: { 'Content-Type': 'multipart/form-data' } }
+                  );
+                } catch (err) {
+                  console.error('Audio upload failed:', err);
+                } finally {
+                  stream.getTracks().forEach((track) => track.stop());
+                }
+              };
+
+              mediaRecorder.start();
+              setTimeout(() => mediaRecorder.stop(), 5000);
+            } catch (audioErr) {
+              console.error('Audio record failed:', audioErr);
+            }
+
+          } catch (error) {
+            console.error('SOS failed:', error);
+            alert('⚠️ SOS failed! Please check internet.');
+            setLoading(false);
+          }
+        },
+        (error) => {
+          // 🔴 GPS Fail aana (Location kidaikala)
+          console.error('Location error:', error);
+          alert('⚠️ Please turn on your GPS/Location for accurate tracking!');
+          setLoading(false);
+        },
+        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 } // 5 Seconds wait
+      );
+    } else {
+      alert('Geolocation is not supported by this browser.');
       setLoading(false);
     }
-  }, [currentLocation]);
+  }, []);
 
   // I am Safe (Cancel Alert)
   const handleIAmSafe = async () => {
