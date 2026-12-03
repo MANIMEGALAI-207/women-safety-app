@@ -23,6 +23,7 @@ export default function Dashboard() {
   }, []);
 
   // ✅ SOS actual function (GPS Error vandhalum Alert pogum)
+   // ✅ SOS actual function (Zero Wait, Instant Alert)
   const handleSOS = useCallback(async () => {
     setLoading(true);
 
@@ -39,40 +40,12 @@ export default function Dashboard() {
       }
     }
 
-    let latitude = 11.0168; // Default (Coimbatore area)
+    // 🔴 Location wait panna maatom. Default ah oru location anuppuvom (Alert fast ah poga)
+    let latitude = 11.0168; // Default Coimbatore
     let longitude = 76.9558;
 
-    // 💡 10 seconds wait pannuvom (Location edukka try pandrom)
     try {
-      const position = await new Promise((resolve, reject) => {
-        const timer = setTimeout(() => {
-          reject(new Error("Location timeout"));
-        }, 10000);
-
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            clearTimeout(timer);
-            resolve(pos);
-          },
-          (err) => {
-            clearTimeout(timer);
-            reject(err);
-          },
-          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-        );
-      });
-
-      latitude = position.coords.latitude;
-      longitude = position.coords.longitude;
-      console.log("✅ Location found:", latitude, longitude);
-
-    } catch (error) {
-      // Location fail aana, default location-ah anuppuvom (Alert poganum)
-      console.log("⚠️ Location error, using default coordinates:", error.message);
-    }
-
-    // 🔴 Location kidaithalum, illanalum Alert anuppuvom
-    try {
+      // 1. UDANE alert anuppu (Location wait pannama)
       const res = await axios.post(
         'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
         { 
@@ -83,9 +56,24 @@ export default function Dashboard() {
         }
       );
 
+      // 2. UDANE Success ah kaattu
       setSuccess(true);
+      setLoading(false);
 
-      // 🎤 Audio record (5 seconds)
+      // 3. Location ah background la edukka try pannu
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          async (position) => {
+            const { latitude: realLat, longitude: realLng } = position.coords;
+            console.log("Background location found:", realLat, realLng);
+            // (Venum na inga backend la location update panna API call pannalam)
+          },
+          (error) => console.log("Background location error:", error),
+          { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+        );
+      }
+
+      // 4. 🎤 Audio record (Background la)
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const mediaRecorder = new MediaRecorder(stream);
@@ -119,7 +107,6 @@ export default function Dashboard() {
     } catch (error) {
       console.error('SOS failed:', error);
       alert('⚠️ SOS failed! Please check internet.');
-    } finally {
       setLoading(false);
     }
   }, []);
