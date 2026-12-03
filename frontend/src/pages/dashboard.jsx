@@ -1,15 +1,14 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import axios from 'axios';
-import { useNavigate } from 'react-router-dom'; // History-ku poga
 
 export default function Dashboard() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [showFakeCall, setShowFakeCall] = useState(false);
+  const [sosId, setSosId] = useState(null); // SOS ID store panna
   const audioRef = useRef(null);
-  const navigate = useNavigate();
 
-  // 💡 Font Add Panna Code
+  // Font Add
   useEffect(() => {
     const link = document.createElement('link');
     link.href = 'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap';
@@ -22,8 +21,7 @@ export default function Dashboard() {
     audioRef.current.loop = true;
   }, []);
 
-  // ✅ SOS actual function (GPS Error vandhalum Alert pogum)
-   // ✅ SOS actual function (Zero Wait, Instant Alert)
+  // ✅ SOS actual function
   const handleSOS = useCallback(async () => {
     setLoading(true);
 
@@ -40,12 +38,10 @@ export default function Dashboard() {
       }
     }
 
-    // 🔴 Location wait panna maatom. Default ah oru location anuppuvom (Alert fast ah poga)
     let latitude = 11.0168; // Default Coimbatore
     let longitude = 76.9558;
 
     try {
-      // 1. UDANE alert anuppu (Location wait pannama)
       const res = await axios.post(
         'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
         { 
@@ -56,24 +52,11 @@ export default function Dashboard() {
         }
       );
 
-      // 2. UDANE Success ah kaattu
       setSuccess(true);
+      setSosId(res.data.id); // SOS ID save pandrom (I am safe ku)
       setLoading(false);
 
-      // 3. Location ah background la edukka try pannu
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          async (position) => {
-            const { latitude: realLat, longitude: realLng } = position.coords;
-            console.log("Background location found:", realLat, realLng);
-            // (Venum na inga backend la location update panna API call pannalam)
-          },
-          (error) => console.log("Background location error:", error),
-          { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
-        );
-      }
-
-      // 4. 🎤 Audio record (Background la)
+      // Audio record background la
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const mediaRecorder = new MediaRecorder(stream);
@@ -111,6 +94,24 @@ export default function Dashboard() {
     }
   }, []);
 
+  // ✅ I am Safe (Cancel Alert) Function
+  const handleIAmSafe = async () => {
+    if (!sosId) return;
+    
+    try {
+      // Backend la alert ah "Resolved" nu maathu
+      await axios.patch(`https://women-safety-backend-1-34sx.onrender.com/api/sos/${sosId}/resolve/`);
+      
+      // UI ah reset pannu (User-ku alert cancel aagiduchu nu theriyanum)
+      alert("✅ Alert Cancelled. You are marked safe!");
+      setSuccess(false);
+      setSosId(null);
+    } catch (error) {
+      console.error('Error resolving alert:', error);
+      alert("⚠️ Could not cancel alert. Please try again.");
+    }
+  };
+
   const handleFakeCall = () => {
     setShowFakeCall(true);
     if (audioRef.current) {
@@ -143,14 +144,16 @@ export default function Dashboard() {
 
       {success ? (
         <div className="bg-white p-8 rounded-2xl shadow-xl text-center max-w-md">
-          <p className="text-2xl text-green-600 font-bold mb-4">✅ SOS Alert Sent!</p>
-          <p className="text-gray-600 mb-4">Audio & Location saved to history.</p>
-          <button 
-            onClick={() => navigate('/police')} 
-            className="bg-purple-600 text-white px-6 py-2 rounded-lg font-bold"
+          <p className="text-2xl text-green-600 font-bold mb-2">✅ SOS Alert Sent!</p>
+          <p className="text-gray-500 text-sm mb-6">Police will arrive soon.</p>
+          
+          <button
+            onClick={handleIAmSafe}
+            className="w-full bg-green-500 text-white py-3 rounded-xl font-bold text-lg hover:bg-green-600 transition shadow-lg animate-pulse"
           >
-            View My Alerts
+            🙋‍♀️ I am Safe (Cancel Alert)
           </button>
+          <p className="text-xs text-gray-400 mt-2">Click only if you are safe.</p>
         </div>
       ) : (
         <div className="flex flex-col items-center">
