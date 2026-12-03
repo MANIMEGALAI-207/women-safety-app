@@ -20,24 +20,18 @@ export default function Dashboard() {
     audioRef.current.loop = true;
   }, []);
 
-  // ✅ SOS actual function (No Default Location)
+    // ✅ SOS actual function (No Prompt, Direct Alert)
   const handleSOS = useCallback(async () => {
     setLoading(true);
 
     const username = localStorage.getItem('username');
+    
+    // 💡 Register pannina user-oda number ah eduthukkum
     let emergencyContact = '';
+    
+    // Register pannina user, unga database la number irukum. Adhu backend la automatic ah edukkum.
 
-    if (!username) {
-      emergencyContact = prompt("⚠️ SOS Alert! Please enter your emergency contact number (with country code, e.g., 919876543210):");
-      if (!emergencyContact) {
-        alert("SOS Cancelled. Emergency number is required.");
-        setLoading(false);
-        setSuccess(false);
-        return; 
-      }
-    }
-
-    // 💡 Location edukka try pandrom (Default Coimbatore illa)
+    // Location edukka try pandrom (Default Coimbatore illa)
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         async (position) => {
@@ -51,7 +45,7 @@ export default function Dashboard() {
                 lat: latitude, 
                 lng: longitude, 
                 username: username || 'Guest',
-                emergency_contact: emergencyContact 
+                emergency_contact: emergencyContact // Register pannala na empty ah poidum
               }
             );
 
@@ -102,7 +96,7 @@ export default function Dashboard() {
           alert('⚠️ Location not found. Please turn on GPS and try again!');
           setLoading(false);
         },
-        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 } // 15 Seconds wait
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
       );
     } else {
       alert('Geolocation is not supported by this browser.');
