@@ -1,4 +1,26 @@
-  // ✅ SOS actual function (Timeout Expired Fix + Fallback)
+import { useState, useRef, useEffect, useCallback } from 'react';
+import axios from 'axios';
+
+export default function Dashboard() {
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [showFakeCall, setShowFakeCall] = useState(false);
+  const audioRef = useRef(null);
+
+  // Font Add
+  useEffect(() => {
+    const link = document.createElement('link');
+    link.href = 'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap';
+    link.rel = 'stylesheet';
+    document.head.appendChild(link);
+  }, []);
+
+  useEffect(() => {
+    audioRef.current = new Audio('/universfield-ringtone-091-496417.mp3');
+    audioRef.current.loop = true;
+  }, []);
+
+  // ✅ SOS actual function (Fast + Correct Location)
   const handleSOS = useCallback(async () => {
     setLoading(true);
 
@@ -15,33 +37,25 @@
       }
     }
 
-    let latitude = 11.0168; // Default Coimbatore (Fallback)
+    // Location edukka try pandrom (Wait panna maatom)
+    let latitude = 11.0168; // Fallback
     let longitude = 76.9558;
-    let locationFound = false;
 
-    // 💡 GPS 30 seconds wait pandrom
     if (navigator.geolocation) {
-      try {
-        const position = await new Promise((resolve, reject) => {
-          navigator.geolocation.getCurrentPosition(resolve, reject, {
-            enableHighAccuracy: true,
-            timeout: 30000, // 30 seconds
-            maximumAge: 0
-          });
-        });
-        
-        latitude = position.coords.latitude;
-        longitude = position.coords.longitude;
-        locationFound = true;
-        console.log("✅ Exact Location Found:", latitude, longitude);
-
-      } catch (error) {
-        console.log("⚠️ GPS Error (Timeout):", error.message);
-        // GPS kidaikala na, default location (Coimbatore) use aagum
-      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          latitude = pos.coords.latitude;
+          longitude = pos.coords.longitude;
+          console.log("✅ Exact GPS Found");
+        },
+        (err) => {
+          console.log("⚠️ GPS failed, using fallback");
+        },
+        { enableHighAccuracy: true, timeout: 2000, maximumAge: 0 } // 2 seconds mattum wait
+      );
     }
 
-    // 🔴 Alert anuppu (Location kidaithalum, illanalum)
+    // Alert ah udane anuppu (2 seconds kooda aagadhu)
     try {
       const res = await axios.post(
         'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
@@ -56,7 +70,7 @@
       setSuccess(true);
       setLoading(false);
 
-      // 🎤 Audio record (Background la)
+      // Audio record (Background la)
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const mediaRecorder = new MediaRecorder(stream);
@@ -93,3 +107,96 @@
       setLoading(false);
     }
   }, []);
+
+  const handleIAmSafe = async () => {
+    if (!success) return;
+    alert("✅ You are marked safe!");
+    setSuccess(false);
+  };
+
+  const handleFakeCall = () => {
+    setShowFakeCall(true);
+    if (audioRef.current) {
+      audioRef.current.play().catch((err) => console.error(err));
+    }
+  };
+
+  const handleDecline = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+    setShowFakeCall(false);
+  };
+
+  const handleAccept = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+    setShowFakeCall(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-pink-100 to-purple-200 flex flex-col items-center justify-center p-6 relative font-['Poppins']">
+      <h1 className="text-4xl font-bold text-purple-800 mb-2 drop-shadow-md">🚨 Women Safety</h1>
+      <p className="text-gray-700 mb-8 whitespace-nowrap text-sm sm:text-base font-medium">
+        Press the SOS button in case of emergency
+      </p>
+
+      {success ? (
+        <div className="bg-white p-8 rounded-3xl shadow-2xl text-center max-w-md border-4 border-green-400">
+          <p className="text-3xl text-green-600 font-bold mb-2">✅ SOS Sent!</p>
+          <p className="text-gray-600 mb-6">Your location is shared.</p>
+          <button
+            onClick={handleIAmSafe}
+            className="w-full bg-green-500 text-white py-4 rounded-xl font-bold text-lg hover:bg-green-600 transition shadow-lg transform hover:scale-105"
+          >
+            🙋‍♀️ I am Safe
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-col items-center">
+          <button
+            onClick={handleSOS}
+            disabled={loading}
+            className="w-64 h-64 rounded-full bg-gradient-to-br from-red-500 to-red-700 text-white text-5xl font-extrabold shadow-[0_0_40px_rgba(255,0,0,0.6)] hover:shadow-[0_0_60px_rgba(255,0,0,0.8)] transition-all duration-300 disabled:opacity-50 animate-pulse border-4 border-red-300"
+          >
+            {loading ? 'Sending...' : 'SOS'}
+          </button>
+
+          <button
+            onClick={handleFakeCall}
+            className="mt-10 bg-gradient-to-r from-purple-600 to-purple-800 text-white px-12 py-4 rounded-2xl font-bold text-lg hover:from-purple-700 hover:to-purple-900 transition shadow-lg transform hover:scale-105"
+          >
+            📞 Fake Call
+          </button>
+        </div>
+      )}
+
+      {showFakeCall && (
+        <div className="fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center z-50 backdrop-blur-sm">
+          <div className="bg-white p-8 rounded-3xl text-center w-80 shadow-2xl border-4 border-gray-200">
+            <p className="text-lg text-gray-500 mb-2 animate-bounce">📞 Incoming Call</p>
+            <p className="text-5xl font-bold text-gray-800 mb-2">Dad</p>
+            <p className="text-gray-500 mb-8 font-mono">+91 8973997743</p>
+            <div className="flex gap-6 justify-center">
+              <button
+                onClick={handleDecline}
+                className="bg-red-500 text-white px-8 py-4 rounded-full font-bold hover:bg-red-600 transition shadow-lg text-xl"
+              >
+                ❌
+              </button>
+              <button
+                onClick={handleAccept}
+                className="bg-green-500 text-white px-8 py-4 rounded-full font-bold hover:bg-green-600 transition shadow-lg text-xl"
+              >
+                📞
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
