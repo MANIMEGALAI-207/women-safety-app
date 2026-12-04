@@ -7,7 +7,6 @@ export default function Dashboard() {
   const [showFakeCall, setShowFakeCall] = useState(false);
   const audioRef = useRef(null);
 
-  // Font Add
   useEffect(() => {
     const link = document.createElement('link');
     link.href = 'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap';
@@ -20,39 +19,37 @@ export default function Dashboard() {
     audioRef.current.loop = true;
   }, []);
 
-    // ✅ SOS actual function (No Prompt, Direct Alert)
+  // ✅ SOS actual function (No Prompt)
   const handleSOS = useCallback(async () => {
     setLoading(true);
 
     const username = localStorage.getItem('username');
     
-    // 💡 Register pannina user-oda number ah eduthukkum
-    let emergencyContact = '';
+    // Register pannina user-ku, antha contact number ah localStorage la save pannirukalam, illa backend la irundhu edukkalam.
+    // Ippo namma user la irundhu edukkirom.
+    let emergencyContact = localStorage.getItem('emergency_contact') || '';
     
-    // Register pannina user, unga database la number irukum. Adhu backend la automatic ah edukkum.
+    // 💡 Oruvelai Register pannina user na, avanga number ah backend la irundhu edukkum.
 
-    // Location edukka try pandrom (Default Coimbatore illa)
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         async (position) => {
           const { latitude, longitude } = position.coords;
           
           try {
-            // 1. Current Location ah udane anuppu
             const res = await axios.post(
               'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
               { 
                 lat: latitude, 
                 lng: longitude, 
                 username: username || 'Guest',
-                emergency_contact: emergencyContact // Register pannala na empty ah poidum
+                emergency_contact: emergencyContact // Ithu empty ah irundhalum alert poidum
               }
             );
 
             setSuccess(true);
             setLoading(false);
 
-            // 2. 🎤 Audio record (Background la)
             try {
               const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
               const mediaRecorder = new MediaRecorder(stream);
@@ -91,7 +88,6 @@ export default function Dashboard() {
           }
         },
         (error) => {
-          // 🔴 GPS Fail aana (Location kidaikala)
           console.error('Location error:', error);
           alert('⚠️ Location not found. Please turn on GPS and try again!');
           setLoading(false);

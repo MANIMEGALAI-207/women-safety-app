@@ -5,7 +5,6 @@ export default function PoliceDashboard() {
   const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Font Add
   useEffect(() => {
     const link = document.createElement('link');
     link.href = 'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap';
@@ -67,29 +66,21 @@ export default function PoliceDashboard() {
                     ⏰ {new Date(alert.created_at).toLocaleString()}
                   </p>
 
-                  {/* 💡 Emergency Contact (Puthu) */}
-                  {alert.emergency_contact && (
-                    <div className="bg-gray-50 p-3 rounded-lg mb-4 border border-gray-200">
-                      <p className="text-xs text-gray-500 font-bold mb-1">📞 Emergency Contact</p>
-                      <p className="text-sm font-bold text-gray-800 mb-2">{alert.emergency_contact}</p>
-                      {/* 💡 Direct Call Button (No conditions) */}
-<div className="bg-gray-100 p-3 rounded-lg mb-4">
-  <p className="text-xs text-gray-500 font-bold">📞 Contact Info</p>
-  <p className="text-sm font-mono text-red-500">
-    {alert.emergency_contact ? alert.emergency_contact : "No Number Found"}
-  </p>
-  
-  {alert.emergency_contact && (
-    <a 
-      href={`tel:${alert.emergency_contact}`} 
-      className="block w-full bg-green-600 text-white text-center py-2 rounded-lg hover:bg-green-700 font-bold mt-2"
-    >
-      📞 Call {alert.emergency_contact}
-    </a>
-  )}
-</div>
-                    </div>
-                  )}
+                  {/* 💡 Emergency Contact (Call Button) */}
+                  <div className="bg-gray-100 p-3 rounded-lg mb-4">
+                    <p className="text-xs text-gray-500 font-bold mb-1">📞 Emergency Contact</p>
+                    
+                    {alert.emergency_contact ? (
+                      <a 
+                        href={`tel:${alert.emergency_contact}`} 
+                        className="block w-full bg-green-600 text-white text-center py-2 rounded-lg hover:bg-green-700 font-bold transition shadow"
+                      >
+                        📞 Call {alert.emergency_contact}
+                      </a>
+                    ) : (
+                      <p className="text-sm text-red-500 font-bold">No number provided</p>
+                    )}
+                  </div>
 
                   {/* Location */}
                   <div className="bg-blue-50 p-3 rounded-lg mb-4">
