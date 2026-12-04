@@ -66,21 +66,21 @@ export default function PoliceDashboard() {
                     ⏰ {new Date(alert.created_at).toLocaleString()}
                   </p>
 
-                  {/* 💡 Emergency Contact (Call Button) */}
-                  <div className="bg-gray-100 p-3 rounded-lg mb-4">
-                    <p className="text-xs text-gray-500 font-bold mb-1">📞 Emergency Contact</p>
-                    
-                    {alert.emergency_contact ? (
-                      <a 
-                        href={`tel:${alert.emergency_contact}`} 
-                        className="block w-full bg-green-600 text-white text-center py-2 rounded-lg hover:bg-green-700 font-bold transition shadow"
-                      >
-                        📞 Call {alert.emergency_contact}
-                      </a>
-                    ) : (
-                      <p className="text-sm text-red-500 font-bold">No number provided</p>
-                    )}
-                  </div>
+                  // 💡 Emergency Contact (Call Button)
+<div className="bg-gray-100 p-3 rounded-lg mb-4">
+  <p className="text-xs text-gray-500 font-bold mb-1">📞 Emergency Contact</p>
+  
+  {localStorage.getItem('emergency_contact') ? (
+    <a 
+      href={`tel:${localStorage.getItem('emergency_contact')}`} 
+      className="block w-full bg-green-600 text-white text-center py-2 rounded-lg hover:bg-green-700 font-bold transition shadow"
+    >
+      📞 Call {localStorage.getItem('emergency_contact')}
+    </a>
+  ) : (
+    <p className="text-sm text-red-500 font-bold">No number provided</p>
+  )}
+</div>
 
                   {/* Location */}
                   <div className="bg-blue-50 p-3 rounded-lg mb-4">
