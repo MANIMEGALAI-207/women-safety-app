@@ -20,22 +20,21 @@ export default function Dashboard() {
     audioRef.current.loop = true;
   }, []);
 
-   // ✅ SOS actual function (Fast Alert + Current Location)
+   // ✅ SOS actual function (2 Seconds Alert + Current Location)
   const handleSOS = useCallback(async () => {
     setLoading(true);
 
     const username = localStorage.getItem('username');
     let emergencyContact = localStorage.getItem('emergency_contact') || '';
 
-    // 💡 1. Current Location edukka try pandrom (aana wait panna maatom)
+    // 💡 2 Seconds la alert anuppa, Last Known Location ah edukkirom
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         async (position) => {
-          // 🟢 Current Location Kidaichidhu!
           const { latitude, longitude } = position.coords;
           
           try {
-            // 2. Current Location ah udane anuppu
+            // 1. Current Location ah udane anuppu
             const res = await axios.post(
               'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
               { 
@@ -49,7 +48,7 @@ export default function Dashboard() {
             setSuccess(true);
             setLoading(false);
 
-            // 3. 🎤 Audio record (Background la)
+            // 2. 🎤 Audio record (Background la)
             try {
               const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
               const mediaRecorder = new MediaRecorder(stream);
@@ -93,7 +92,7 @@ export default function Dashboard() {
           alert('⚠️ Location not found. Please turn on GPS and try again!');
           setLoading(false);
         },
-        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+        { enableHighAccuracy: true, timeout: 2000, maximumAge: 0 } // 💡 2 Seconds Timeout
       );
     } else {
       alert('Geolocation is not supported by this browser.');
