@@ -7,6 +7,7 @@ export default function Dashboard() {
   const [showFakeCall, setShowFakeCall] = useState(false);
   const audioRef = useRef(null);
 
+  // Font Add
   useEffect(() => {
     const link = document.createElement('link');
     link.href = 'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap';
@@ -19,18 +20,16 @@ export default function Dashboard() {
     audioRef.current.loop = true;
   }, []);
 
-  // ✅ SOS actual function (No Prompt)
+  // ✅ SOS actual function (Ippo LocalStorage la irundhu number edukkum)
   const handleSOS = useCallback(async () => {
     setLoading(true);
 
     const username = localStorage.getItem('username');
     
-    // Register pannina user-ku, antha contact number ah localStorage la save pannirukalam, illa backend la irundhu edukkalam.
-    // Ippo namma user la irundhu edukkirom.
+    // 💡 LocalStorage la irundhu emergency contact ah edukka
     let emergencyContact = localStorage.getItem('emergency_contact') || '';
-    
-    // 💡 Oruvelai Register pannina user na, avanga number ah backend la irundhu edukkum.
 
+    // 💡 Location edukka try pandrom
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         async (position) => {
@@ -43,13 +42,14 @@ export default function Dashboard() {
                 lat: latitude, 
                 lng: longitude, 
                 username: username || 'Guest',
-                emergency_contact: emergencyContact // Ithu empty ah irundhalum alert poidum
+                emergency_contact: emergencyContact // 💡 Ippo number anuppuvom
               }
             );
 
             setSuccess(true);
             setLoading(false);
 
+            // 🎤 Audio record
             try {
               const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
               const mediaRecorder = new MediaRecorder(stream);

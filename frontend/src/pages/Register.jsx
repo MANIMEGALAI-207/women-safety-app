@@ -20,12 +20,16 @@ export default function Register() {
   const handleRegister = async (e) => {
     e.preventDefault();
     try {
-      await axios.post('https://women-safety-backend-1-34sx.onrender.com/api/auth/register/', {
+      const res = await axios.post('https://women-safety-backend-1-34sx.onrender.com/api/auth/register/', {
         username,
         email,
         password,
         emergency_contact: emergencyContact,
       });
+      
+      // 💡 Register aana odane number ah LocalStorage la save pandrom
+      localStorage.setItem('emergency_contact', emergencyContact); 
+      
       alert('Registration successful! Please login.');
       navigate('/login');
     } catch (err) {
