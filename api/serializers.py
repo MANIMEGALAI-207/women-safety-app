@@ -7,6 +7,7 @@ class SOSRequestSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SOSRequest
+        # 💡 'emergency_contact' ah fields list la add panniruken
         fields = ('id', 'user_name', 'lat', 'lng', 'status', 'created_at', 'audio_url', 'emergency_contact')
 
     def get_audio_url(self, obj):

@@ -10,7 +10,6 @@ import requests
 @api_view(['GET'])
 def sos_list(request):
     alerts = SOSRequest.objects.filter(status='pending').order_by('-created_at')
-    # 💡 Context ah anuppuvom (Audio URL correct ah vara)
     serializer = SOSRequestSerializer(alerts, many=True, context={'request': request})
     return Response(serializer.data)
 
@@ -26,15 +25,24 @@ def sos_create(request):
             except User.DoesNotExist:
                 pass
         
-        # 💡 Emergency contact ah save pandrom
+        # 💡 Emergency Contact (Frontend la irundhu illa User la irundhu)
+        emergency_contact = ''
+        if user and user.emergency_contact:
+            emergency_contact = user.emergency_contact
+        elif request.data.get('emergency_contact'):
+            emergency_contact = request.data.get('emergency_contact')
+
+        print(f"--- Saving Emergency Contact: {emergency_contact} ---")
+
         sos = SOSRequest.objects.create(
             user=user,
             lat=request.data.get('lat', 0.0),
             lng=request.data.get('lng', 0.0),
             status='pending',
-            emergency_contact=request.data.get('emergency_contact', '') 
+            emergency_contact=emergency_contact # 💡 Itha save pandrom
         )
 
+        # UltraMsg WhatsApp API Details
         instance_id = 'instance195825'
         token = 'xjh2ioq07cf1otfg'
         
@@ -50,7 +58,7 @@ def sos_create(request):
             if len(phone) == 10: 
                 phone = '91' + phone
         else:
-            phone = '918015047743'
+            phone = '918015047743'  # Fallback
         
         message = f"🚨 SOS Alert! I need help. Location: https://maps.google.com/?q={sos.lat},{sos.lng}"
 
@@ -70,6 +78,7 @@ def sos_create(request):
     except Exception as e:
         return Response({'error': str(e)}, status=500)
 
+# 💡 Namma vitta function ithu thaan
 @api_view(['PATCH'])
 def resolve_sos(request, sos_id):
     try:
