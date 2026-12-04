@@ -20,21 +20,22 @@ export default function Dashboard() {
     audioRef.current.loop = true;
   }, []);
 
-   // ✅ SOS actual function (2 Seconds Alert + Current Location)
+ 
+  // ✅ SOS actual function (2 Seconds Alert + Last Known Location)
   const handleSOS = useCallback(async () => {
     setLoading(true);
 
     const username = localStorage.getItem('username');
     let emergencyContact = localStorage.getItem('emergency_contact') || '';
 
-    // 💡 2 Seconds la alert anuppa, Last Known Location ah edukkirom
+    // 💡 1. Last Known Location ah edukka try pandrom
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         async (position) => {
           const { latitude, longitude } = position.coords;
           
           try {
-            // 1. Current Location ah udane anuppu
+            // 2. Current Location ah udane anuppu
             const res = await axios.post(
               'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
               { 
@@ -48,7 +49,7 @@ export default function Dashboard() {
             setSuccess(true);
             setLoading(false);
 
-            // 2. 🎤 Audio record (Background la)
+            // 3. 🎤 Audio record (Background la)
             try {
               const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
               const mediaRecorder = new MediaRecorder(stream);
@@ -89,17 +90,16 @@ export default function Dashboard() {
         (error) => {
           // 🔴 GPS Fail aana (Location kidaikala)
           console.error('Location error:', error);
-          alert('⚠️ Location not found. Please turn on GPS and try again!');
+          alert('⚠️ Please turn on your GPS/Location and try again!');
           setLoading(false);
         },
-        { enableHighAccuracy: true, timeout: 2000, maximumAge: 0 } // 💡 2 Seconds Timeout
+        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 } // 5 Seconds wait
       );
     } else {
       alert('Geolocation is not supported by this browser.');
       setLoading(false);
     }
   }, []);
-
   const handleIAmSafe = async () => {
     if (!success) return;
     alert("✅ You are marked safe!");
