@@ -20,36 +20,36 @@ export default function Dashboard() {
     audioRef.current.loop = true;
   }, []);
 
-  // ✅ SOS actual function (Ippo LocalStorage la irundhu number edukkum)
+   // ✅ SOS actual function (Fast Alert + Current Location)
   const handleSOS = useCallback(async () => {
     setLoading(true);
 
     const username = localStorage.getItem('username');
-    
-    // 💡 LocalStorage la irundhu emergency contact ah edukka
     let emergencyContact = localStorage.getItem('emergency_contact') || '';
 
-    // 💡 Location edukka try pandrom
+    // 💡 1. Current Location edukka try pandrom (aana wait panna maatom)
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         async (position) => {
+          // 🟢 Current Location Kidaichidhu!
           const { latitude, longitude } = position.coords;
           
           try {
+            // 2. Current Location ah udane anuppu
             const res = await axios.post(
               'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
               { 
                 lat: latitude, 
                 lng: longitude, 
                 username: username || 'Guest',
-                emergency_contact: emergencyContact // 💡 Ippo number anuppuvom
+                emergency_contact: emergencyContact 
               }
             );
 
             setSuccess(true);
             setLoading(false);
 
-            // 🎤 Audio record
+            // 3. 🎤 Audio record (Background la)
             try {
               const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
               const mediaRecorder = new MediaRecorder(stream);
@@ -88,6 +88,7 @@ export default function Dashboard() {
           }
         },
         (error) => {
+          // 🔴 GPS Fail aana (Location kidaikala)
           console.error('Location error:', error);
           alert('⚠️ Location not found. Please turn on GPS and try again!');
           setLoading(false);
