@@ -72,12 +72,15 @@ export default function PoliceDashboard() {
                     <div className="bg-gray-50 p-3 rounded-lg mb-4 border border-gray-200">
                       <p className="text-xs text-gray-500 font-bold mb-1">📞 Emergency Contact</p>
                       <p className="text-sm font-bold text-gray-800 mb-2">{alert.emergency_contact}</p>
-                      <a 
-                        href={`tel:${alert.emergency_contact}`} 
-                        className="block w-full bg-green-600 text-white text-center py-2 rounded-lg hover:bg-green-700 font-bold transition"
-                      >
-                        📞 Call Now
-                      </a>
+                      {/* 💡 Call Now Button */}
+{alert.emergency_contact && alert.emergency_contact !== 'None' && alert.emergency_contact !== '' && (
+  <a 
+    href={`tel:${alert.emergency_contact}`} 
+    className="block w-full bg-green-600 text-white text-center py-2 rounded-lg hover:bg-green-700 font-bold transition shadow"
+  >
+    📞 Call Now ({alert.emergency_contact})
+  </a>
+)}
                     </div>
                   )}
 
