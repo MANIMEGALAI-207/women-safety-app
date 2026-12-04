@@ -20,22 +20,21 @@ export default function Dashboard() {
     audioRef.current.loop = true;
   }, []);
 
- 
-  // ✅ SOS actual function (2 Seconds Alert + Last Known Location)
+  // ✅ SOS actual function (2 Seconds Alert + Current Location)
   const handleSOS = useCallback(async () => {
+    if (loading || success) return; // Double click prevent
     setLoading(true);
 
     const username = localStorage.getItem('username');
     let emergencyContact = localStorage.getItem('emergency_contact') || '';
 
-    // 💡 1. Last Known Location ah edukka try pandrom
+    // 💡 5 Seconds wait pandrom (Current Location edukka)
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         async (position) => {
           const { latitude, longitude } = position.coords;
           
           try {
-            // 2. Current Location ah udane anuppu
             const res = await axios.post(
               'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
               { 
@@ -49,7 +48,7 @@ export default function Dashboard() {
             setSuccess(true);
             setLoading(false);
 
-            // 3. 🎤 Audio record (Background la)
+            // 🎤 Audio record (Background la)
             try {
               const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
               const mediaRecorder = new MediaRecorder(stream);
@@ -88,18 +87,68 @@ export default function Dashboard() {
           }
         },
         (error) => {
-          // 🔴 GPS Fail aana (Location kidaikala)
           console.error('Location error:', error);
           alert('⚠️ Please turn on your GPS/Location and try again!');
           setLoading(false);
         },
-        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 } // 5 Seconds wait
+        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
       );
     } else {
       alert('Geolocation is not supported by this browser.');
       setLoading(false);
     }
-  }, []);
+  }, [loading, success]);
+
+  // 💡 SHAKE TO SOS LOGIC
+  useEffect(() => {
+    let lastX = null, lastY = null, lastZ = null;
+    let lastTime = 0;
+    let shakeCount = 0;
+    let isShaking = false;
+
+    const handleMotion = (event) => {
+      const acceleration = event.accelerationIncludingGravity;
+      if (!acceleration) return;
+
+      const { x, y, z } = acceleration;
+      const currentTime = new Date().getTime();
+
+      if ((currentTime - lastTime) > 100) {
+        const timeDiff = currentTime - lastTime;
+        lastTime = currentTime;
+
+        if (lastX !== null && lastY !== null && lastZ !== null) {
+          const speed = Math.abs(x + y + z - lastX - lastY - lastZ) / timeDiff * 10000;
+
+          // Shake force (Threshold)
+          if (speed > 800) {
+            if (!isShaking) {
+              isShaking = true;
+              shakeCount++;
+              
+              // 3 thadava shake aana
+              if (shakeCount >= 3) {
+                shakeCount = 0;
+                if (confirm("🚨 Shake detected! Do you want to send SOS?")) {
+                  handleSOS();
+                }
+              }
+              
+              setTimeout(() => { isShaking = false; shakeCount = 0; }, 2000);
+            }
+          }
+        }
+
+        lastX = x;
+        lastY = y;
+        lastZ = z;
+      }
+    };
+
+    window.addEventListener('devicemotion', handleMotion, true);
+    return () => window.removeEventListener('devicemotion', handleMotion, true);
+  }, [handleSOS]);
+
   const handleIAmSafe = async () => {
     if (!success) return;
     alert("✅ You are marked safe!");
