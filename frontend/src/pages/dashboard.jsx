@@ -20,15 +20,15 @@ export default function Dashboard() {
     audioRef.current.loop = true;
   }, []);
 
-  // ✅ SOS actual function (2 Seconds Alert + Current Location)
+  // ✅ SOS actual function (Fast Alert)
   const handleSOS = useCallback(async () => {
-    if (loading || success) return; // Double click prevent
+    if (loading || success) return;
     setLoading(true);
 
     const username = localStorage.getItem('username');
     let emergencyContact = localStorage.getItem('emergency_contact') || '';
 
-    // 💡 5 Seconds wait pandrom (Current Location edukka)
+    // 💡 Location edukka try pandrom (Default Coimbatore illa)
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         async (position) => {
@@ -98,56 +98,6 @@ export default function Dashboard() {
       setLoading(false);
     }
   }, [loading, success]);
-
-  // 💡 SHAKE TO SOS LOGIC
-  useEffect(() => {
-    let lastX = null, lastY = null, lastZ = null;
-    let lastTime = 0;
-    let shakeCount = 0;
-    let isShaking = false;
-
-    const handleMotion = (event) => {
-      const acceleration = event.accelerationIncludingGravity;
-      if (!acceleration) return;
-
-      const { x, y, z } = acceleration;
-      const currentTime = new Date().getTime();
-
-      if ((currentTime - lastTime) > 100) {
-        const timeDiff = currentTime - lastTime;
-        lastTime = currentTime;
-
-        if (lastX !== null && lastY !== null && lastZ !== null) {
-          const speed = Math.abs(x + y + z - lastX - lastY - lastZ) / timeDiff * 10000;
-
-          // Shake force (Threshold)
-          if (speed > 800) {
-            if (!isShaking) {
-              isShaking = true;
-              shakeCount++;
-              
-              // 3 thadava shake aana
-              if (shakeCount >= 3) {
-                shakeCount = 0;
-                if (confirm("🚨 Shake detected! Do you want to send SOS?")) {
-                  handleSOS();
-                }
-              }
-              
-              setTimeout(() => { isShaking = false; shakeCount = 0; }, 2000);
-            }
-          }
-        }
-
-        lastX = x;
-        lastY = y;
-        lastZ = z;
-      }
-    };
-
-    window.addEventListener('devicemotion', handleMotion, true);
-    return () => window.removeEventListener('devicemotion', handleMotion, true);
-  }, [handleSOS]);
 
   const handleIAmSafe = async () => {
     if (!success) return;
