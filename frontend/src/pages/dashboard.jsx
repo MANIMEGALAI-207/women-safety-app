@@ -5,7 +5,8 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [showFakeCall, setShowFakeCall] = useState(false);
-  const [sosId, setSosId] = useState(null); // 💡 SOS ID store panna
+  const [sosId, setSosId] = useState(null);
+  const [currentLocation, setCurrentLocation] = useState(null); // 💡 Live location
   const audioRef = useRef(null);
 
   // Font Add
@@ -21,7 +22,25 @@ export default function Dashboard() {
     audioRef.current.loop = true;
   }, []);
 
-  // ✅ SOS actual function (0 Seconds Alert)
+  // 💡 App open aana odane background la location track pandrom
+  useEffect(() => {
+    if (navigator.geolocation) {
+      const watchId = navigator.geolocation.watchPosition(
+        (position) => {
+          setCurrentLocation({
+            lat: position.coords.latitude,
+            lng: position.coords.longitude
+          });
+          console.log("Location updated in background");
+        },
+        (error) => console.log("Location error:", error),
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+      );
+      return () => navigator.geolocation.clearWatch(watchId);
+    }
+  }, []);
+
+  // ✅ SOS actual function (0 Seconds Alert + Current Location)
   const handleSOS = useCallback(async () => {
     if (loading || success) return;
     setLoading(true);
@@ -29,16 +48,19 @@ export default function Dashboard() {
     const username = localStorage.getItem('username');
     let emergencyContact = localStorage.getItem('emergency_contact') || '';
 
-    // 1. UDANE Alert anuppu (Default location vachu - Alert fast ah poga)
-    let lat = 11.0168; // Default Coimbatore
-    let lng = 76.9558;
+    // 💡 Ippo location ready ah irukka nu check pandrom
+    if (!currentLocation) {
+      alert("⚠️ Please wait for GPS to find your location, or turn on GPS!");
+      setLoading(false);
+      return;
+    }
 
     try {
       const res = await axios.post(
         'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
         { 
-          lat: lat, 
-          lng: lng, 
+          lat: currentLocation.lat, 
+          lng: currentLocation.lng, 
           username: username || 'Guest',
           emergency_contact: emergencyContact 
         }
@@ -46,32 +68,9 @@ export default function Dashboard() {
 
       setSuccess(true);
       setLoading(false);
-      setSosId(res.data.id); // 💡 SOS ID save pandrom
+      setSosId(res.data.id);
 
-      // 2. Background la Current Location edukka try pandrom
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          async (position) => {
-            const { latitude, longitude } = position.coords;
-            console.log("Actual Location Found:", latitude, longitude);
-            
-            // Current Location backend la update pannu
-            try {
-              await axios.patch(`https://women-safety-backend-1-34sx.onrender.com/api/sos/${res.data.id}/update-location/`, {
-                lat: latitude,
-                lng: longitude
-              });
-              console.log("Location updated in backend");
-            } catch (err) {
-              console.log("Backend update failed:", err);
-            }
-          },
-          (error) => console.log("Location error:", error),
-          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-        );
-      }
-
-      // 3. 🎤 Audio record (Background la)
+      // 🎤 Audio record (Background la)
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const mediaRecorder = new MediaRecorder(stream);
@@ -108,23 +107,18 @@ export default function Dashboard() {
       alert('⚠️ SOS failed! Please check internet.');
       setLoading(false);
     }
-  }, [loading, success]);
+  }, [loading, success, currentLocation]);
 
-  // ✅ I am Safe (Cancel Alert) Function
+  // ✅ I am Safe (Cancel Alert)
   const handleIAmSafe = async () => {
     if (!sosId) return;
-    
     try {
-      // Backend la alert ah "Resolved" nu maathu
       await axios.patch(`https://women-safety-backend-1-34sx.onrender.com/api/sos/${sosId}/resolve/`);
-      
-      // UI ah reset pannu
       alert("✅ Alert Cancelled. You are marked safe!");
       setSuccess(false);
       setSosId(null);
     } catch (error) {
       console.error('Error resolving alert:', error);
-      alert("⚠️ Could not cancel alert. Please try again.");
     }
   };
 

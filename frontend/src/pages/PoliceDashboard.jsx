@@ -1,20 +1,11 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
-import 'leaflet/dist/leaflet.css';
-import L from 'leaflet';
-
-delete L.Icon.Default.prototype._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
-  iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
-  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
-});
 
 export default function PoliceDashboard() {
   const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // Font Add
   useEffect(() => {
     const link = document.createElement('link');
     link.href = 'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap';
@@ -35,7 +26,7 @@ export default function PoliceDashboard() {
 
   useEffect(() => {
     fetchAlerts();
-    const interval = setInterval(fetchAlerts, 5000); // Every 5 seconds update
+    const interval = setInterval(fetchAlerts, 5000);
     return () => clearInterval(interval);
   }, []);
 
@@ -76,30 +67,28 @@ export default function PoliceDashboard() {
                     ⏰ {new Date(alert.created_at).toLocaleString()}
                   </p>
 
-                  {/* 💡 Live Map */}
-                  <div className="h-48 w-full rounded-lg overflow-hidden mb-4 relative z-0">
-                    <MapContainer 
-                      center={[alert.lat, alert.lng]} 
-                      zoom={15} 
-                      style={{ height: '100%', width: '100%' }}
-                      zoomControl={false}
+                  {/* 💡 View on Map Button */}
+                  <div className="bg-blue-50 p-3 rounded-lg mb-4">
+                    <p className="text-xs text-blue-800 font-bold mb-2">📍 User's Current Location</p>
+                    <a 
+                      href={`https://www.google.com/maps/search/?api=1&query=${alert.lat},${alert.lng}`} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="block w-full bg-blue-600 text-white text-center py-2 rounded-lg hover:bg-blue-700 font-bold transition shadow-sm"
                     >
-                      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-                      <Marker position={[alert.lat, alert.lng]}>
-                        <Popup>User is here</Popup>
-                      </Marker>
-                    </MapContainer>
+                      🗺️ View on Google Maps
+                    </a>
                   </div>
 
-                  {/* Call Now Button */}
+                  {/* 💡 Call Now Button */}
                   <div className="bg-gray-100 p-3 rounded-lg mb-4">
                     <p className="text-xs text-gray-500 font-bold mb-1">📞 Emergency Contact</p>
-                    {alert.emergency_contact ? (
+                    {localStorage.getItem('emergency_contact') ? (
                       <a 
-                        href={`tel:${alert.emergency_contact}`} 
+                        href={`tel:${localStorage.getItem('emergency_contact')}`} 
                         className="block w-full bg-green-600 text-white text-center py-2 rounded-lg hover:bg-green-700 font-bold transition shadow"
                       >
-                        📞 Call {alert.emergency_contact}
+                        📞 Call {localStorage.getItem('emergency_contact')}
                       </a>
                     ) : (
                       <p className="text-sm text-red-500 font-bold">No number provided</p>
