@@ -33,13 +33,13 @@ export default function Dashboard() {
           console.log("Location updated:", position.coords.latitude, position.coords.longitude);
         },
         (error) => console.log("Location error:", error),
-        { enableHighAccuracy: true, maximumAge: 0, timeout: 5000 }
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
       );
       return () => navigator.geolocation.clearWatch(watchId);
     }
   }, []);
 
-  // ✅ SOS actual function (0 Seconds Alert)
+  // ✅ SOS actual function (Fast Alert)
   const handleSOS = useCallback(async () => {
     if (loading || success) return;
     setLoading(true);
@@ -47,16 +47,19 @@ export default function Dashboard() {
     const username = localStorage.getItem('username');
     let emergencyContact = localStorage.getItem('emergency_contact') || '';
 
-    // 💡 Background la ready ah irukura location ah use pandrom
-    let lat = currentLocation ? currentLocation.lat : 11.0168; // Default if not ready
-    let lng = currentLocation ? currentLocation.lng : 76.9558;
+    // 💡 Location background la ready ah irukka nu check pandrom
+    if (!currentLocation) {
+      alert("⚠️ Please wait for GPS to find your location, or turn on GPS!");
+      setLoading(false);
+      return;
+    }
 
     try {
       const res = await axios.post(
         'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
         { 
-          lat: lat, 
-          lng: lng, 
+          lat: currentLocation.lat, 
+          lng: currentLocation.lng, 
           username: username || 'Guest',
           emergency_contact: emergencyContact 
         }
