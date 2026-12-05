@@ -25,29 +25,24 @@ def sos_create(request):
             except User.DoesNotExist:
                 pass
         
-        # 💡 Emergency Contact (Frontend la irundhu illa User la irundhu)
         emergency_contact = ''
         if user and user.emergency_contact:
             emergency_contact = user.emergency_contact
         elif request.data.get('emergency_contact'):
             emergency_contact = request.data.get('emergency_contact')
 
-        print(f"--- Saving Emergency Contact: {emergency_contact} ---")
-
         sos = SOSRequest.objects.create(
             user=user,
             lat=request.data.get('lat', 0.0),
             lng=request.data.get('lng', 0.0),
             status='pending',
-            emergency_contact=emergency_contact # 💡 Itha save pandrom
+            emergency_contact=emergency_contact 
         )
 
-        # UltraMsg WhatsApp API Details
         instance_id = 'instance195825'
         token = 'xjh2ioq07cf1otfg'
         
         phone = None
-        
         if user and user.emergency_contact:
             phone = user.emergency_contact
         elif request.data.get('emergency_contact'):
@@ -58,27 +53,34 @@ def sos_create(request):
             if len(phone) == 10: 
                 phone = '91' + phone
         else:
-            phone = '918015047743'  # Fallback
+            phone = '918015047743'
         
-        message = f"🚨 SOS Alert! I need help. Location: https://maps.google.com/?q={sos.lat},{sos.lng}"
+        message = f"🚨 SOS Alert! Location: https://maps.google.com/?q={sos.lat},{sos.lng}"
 
         url = f"https://api.ultramsg.com/{instance_id}/messages/chat"
-        payload = {
-            "token": token,
-            "to": phone,
-            "body": message
-        }
+        payload = {"token": token, "to": phone, "body": message}
         
         try:
             requests.post(url, data=payload, timeout=10)
         except Exception as whatsapp_error:
-            print(f"WhatsApp API Error Exception: {whatsapp_error}")
+            print(f"WhatsApp API Error: {whatsapp_error}")
 
         return Response({'id': sos.id, 'message': 'SOS Created'}, status=201)
     except Exception as e:
         return Response({'error': str(e)}, status=500)
 
-# 💡 Namma vitta function ithu thaan
+# 💡 PUTHU FUNCTION: Live Location Update
+@api_view(['PATCH'])
+def update_sos_location(request, sos_id):
+    try:
+        sos = SOSRequest.objects.get(id=sos_id)
+        sos.lat = request.data.get('lat', sos.lat)
+        sos.lng = request.data.get('lng', sos.lng)
+        sos.save()
+        return Response({'message': 'Location updated'})
+    except SOSRequest.DoesNotExist:
+        return Response({'error': 'SOS not found'}, status=404)
+
 @api_view(['PATCH'])
 def resolve_sos(request, sos_id):
     try:
@@ -114,10 +116,7 @@ def register_user(request):
             return Response({'error': 'Username already exists'}, status=400)
         
         user = User.objects.create_user(
-            username=username, 
-            email=email, 
-            password=password,
-            emergency_contact=emergency_contact
+            username=username, email=email, password=password, emergency_contact=emergency_contact
         )
         refresh = RefreshToken.for_user(user)
         
@@ -134,14 +133,10 @@ def login_user(request):
     try:
         username = request.data.get('username')
         password = request.data.get('password')
-        
         user = authenticate(username=username, password=password)
-        
         if user is None:
             return Response({'error': 'Invalid username or password'}, status=401)
-        
         refresh = RefreshToken.for_user(user)
-        
         return Response({
             'user': {'id': user.id, 'username': user.username},
             'access': str(refresh.access_token),

@@ -7,7 +7,6 @@ export default function Dashboard() {
   const [showFakeCall, setShowFakeCall] = useState(false);
   const audioRef = useRef(null);
 
-  // Font Add
   useEffect(() => {
     const link = document.createElement('link');
     link.href = 'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap';
@@ -20,7 +19,7 @@ export default function Dashboard() {
     audioRef.current.loop = true;
   }, []);
 
-  // ✅ SOS actual function (Fast Alert)
+  // ✅ SOS actual function with Live Tracking
   const handleSOS = useCallback(async () => {
     if (loading || success) return;
     setLoading(true);
@@ -28,7 +27,6 @@ export default function Dashboard() {
     const username = localStorage.getItem('username');
     let emergencyContact = localStorage.getItem('emergency_contact') || '';
 
-    // 💡 Location edukka try pandrom (Default Coimbatore illa)
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         async (position) => {
@@ -37,31 +35,40 @@ export default function Dashboard() {
           try {
             const res = await axios.post(
               'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
-              { 
-                lat: latitude, 
-                lng: longitude, 
-                username: username || 'Guest',
-                emergency_contact: emergencyContact 
-              }
+              { lat: latitude, lng: longitude, username: username || 'Guest', emergency_contact: emergencyContact }
             );
 
             setSuccess(true);
             setLoading(false);
+
+            // 💡 LIVE LOCATION TRACKING START
+            const watchId = navigator.geolocation.watchPosition(
+              async (pos) => {
+                try {
+                  await axios.patch(
+                    `https://women-safety-backend-1-34sx.onrender.com/api/sos/${res.data.id}/update-location/`,
+                    { lat: pos.coords.latitude, lng: pos.coords.longitude }
+                  );
+                  console.log("Live location updated");
+                } catch (e) {
+                  console.log("Location update failed", e);
+                }
+              },
+              (err) => console.log(err),
+              { enableHighAccuracy: true, maximumAge: 0, distanceFilter: 10 }
+            );
 
             // 🎤 Audio record (Background la)
             try {
               const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
               const mediaRecorder = new MediaRecorder(stream);
               const audioChunks = [];
-
               mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
-
               mediaRecorder.onstop = async () => {
                 try {
                   const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
                   const formData = new FormData();
                   formData.append('audio', audioBlob, 'sos_audio.webm');
-
                   await axios.post(
                     `https://women-safety-backend-1-34sx.onrender.com/api/sos/${res.data.id}/upload-audio/`,
                     formData,
@@ -73,7 +80,6 @@ export default function Dashboard() {
                   stream.getTracks().forEach((track) => track.stop());
                 }
               };
-
               mediaRecorder.start();
               setTimeout(() => mediaRecorder.stop(), 5000);
             } catch (audioErr) {
