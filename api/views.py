@@ -289,4 +289,4 @@ def login_user(request):
 
         return Response({
             'error': str(error)
-        }, status=500)q
+        }, status=500)
