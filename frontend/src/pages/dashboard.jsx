@@ -5,10 +5,10 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [showFakeCall, setShowFakeCall] = useState(false);
-  const [currentLocation, setCurrentLocation] = useState(null); 
-  const [isLocating, setIsLocating] = useState(true); // 💡 Location thedurom
+  const [currentLocation, setCurrentLocation] = useState(null); // 💡 Live location
   const audioRef = useRef(null);
 
+  // Font Add
   useEffect(() => {
     const link = document.createElement('link');
     link.href = 'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap';
@@ -21,7 +21,7 @@ export default function Dashboard() {
     audioRef.current.loop = true;
   }, []);
 
-  // 💡 App open aana odane location track pandrom
+  // 💡 App open aana odane background la location track pandrom
   useEffect(() => {
     if (navigator.geolocation) {
       const watchId = navigator.geolocation.watchPosition(
@@ -30,22 +30,16 @@ export default function Dashboard() {
             lat: position.coords.latitude,
             lng: position.coords.longitude
           });
-          setIsLocating(false); // Location kidaichidhu
-          console.log("Location updated:", position.coords.latitude, position.coords.longitude);
+          console.log("Location updated in background");
         },
-        (error) => {
-          console.log("Location error:", error);
-          setIsLocating(false); // Error vandhalum, button kaattuvom (Default location)
-        },
+        (error) => console.log("Location error:", error),
         { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
       );
       return () => navigator.geolocation.clearWatch(watchId);
-    } else {
-      setIsLocating(false);
     }
   }, []);
 
-  // ✅ SOS actual function (Fast Alert)
+  // ✅ SOS actual function (0 Seconds Alert)
   const handleSOS = useCallback(async () => {
     if (loading || success) return;
     setLoading(true);
@@ -53,7 +47,7 @@ export default function Dashboard() {
     const username = localStorage.getItem('username');
     let emergencyContact = localStorage.getItem('emergency_contact') || '';
 
-    // 💡 Location kidaithalum, illanalum alert anuppuvom (Default)
+    // 💡 Current Location kidaithalum, illanalum udane alert anuppuvom
     let lat = currentLocation ? currentLocation.lat : 11.0168; 
     let lng = currentLocation ? currentLocation.lng : 76.9558;
 
@@ -138,18 +132,6 @@ export default function Dashboard() {
     }
     setShowFakeCall(false);
   };
-
-  if (isLocating) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-pink-100 to-purple-200 flex items-center justify-center p-6 font-['Poppins']">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-red-600 mx-auto mb-4"></div>
-          <p className="text-xl font-bold text-gray-700">Finding your location...</p>
-          <p className="text-sm text-gray-500">Please turn on GPS for accurate location</p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-pink-100 to-purple-200 flex flex-col items-center justify-center p-6 relative font-['Poppins']">
