@@ -111,7 +111,7 @@ export default function PoliceDashboard() {
                   >
                     ✓ Mark as Resolved
                   </button>
-                </div>
+               </div>
               </div>
             ))}
           </div>

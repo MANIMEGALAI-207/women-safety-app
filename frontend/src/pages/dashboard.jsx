@@ -48,19 +48,16 @@ export default function Dashboard() {
     const username = localStorage.getItem('username');
     let emergencyContact = localStorage.getItem('emergency_contact') || '';
 
-    // 💡 Ippo location ready ah irukka nu check pandrom
-    if (!currentLocation) {
-      alert("⚠️ Please wait for GPS to find your location, or turn on GPS!");
-      setLoading(false);
-      return;
-    }
+    // 💡 Current Location kidaithalum, illanalum udane alert anuppuvom
+    let lat = currentLocation ? currentLocation.lat : 11.0168; 
+    let lng = currentLocation ? currentLocation.lng : 76.9558;
 
     try {
       const res = await axios.post(
         'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
         { 
-          lat: currentLocation.lat, 
-          lng: currentLocation.lng, 
+          lat: lat, 
+          lng: lng, 
           username: username || 'Guest',
           emergency_contact: emergencyContact 
         }
