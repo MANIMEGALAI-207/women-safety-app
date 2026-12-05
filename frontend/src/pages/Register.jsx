@@ -74,7 +74,7 @@ export default function Register() {
               value={emergencyContact}
               onChange={(e) => setEmergencyContact(e.target.value)}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-              placeholder="+919876543210"
+              placeholder="9876543210"
               required
             />
           </div>
