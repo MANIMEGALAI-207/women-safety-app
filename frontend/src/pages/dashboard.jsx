@@ -5,7 +5,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [showFakeCall, setShowFakeCall] = useState(false);
-  const [currentLocation, setCurrentLocation] = useState(null); // 💡 Live location
+  const [sosId, setSosId] = useState(null); // 💡 SOS ID store panna
   const audioRef = useRef(null);
 
   // Font Add
@@ -21,24 +21,6 @@ export default function Dashboard() {
     audioRef.current.loop = true;
   }, []);
 
-  // 💡 App open aana odane background la location track pandrom
-  useEffect(() => {
-    if (navigator.geolocation) {
-      const watchId = navigator.geolocation.watchPosition(
-        (position) => {
-          setCurrentLocation({
-            lat: position.coords.latitude,
-            lng: position.coords.longitude
-          });
-          console.log("Location updated in background");
-        },
-        (error) => console.log("Location error:", error),
-        { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
-      );
-      return () => navigator.geolocation.clearWatch(watchId);
-    }
-  }, []);
-
   // ✅ SOS actual function (0 Seconds Alert)
   const handleSOS = useCallback(async () => {
     if (loading || success) return;
@@ -47,9 +29,9 @@ export default function Dashboard() {
     const username = localStorage.getItem('username');
     let emergencyContact = localStorage.getItem('emergency_contact') || '';
 
-    // 💡 Current Location kidaithalum, illanalum udane alert anuppuvom
-    let lat = currentLocation ? currentLocation.lat : 11.0168; 
-    let lng = currentLocation ? currentLocation.lng : 76.9558;
+    // 1. UDANE Alert anuppu (Default location vachu - Alert fast ah poga)
+    let lat = 11.0168; // Default Coimbatore
+    let lng = 76.9558;
 
     try {
       const res = await axios.post(
@@ -64,8 +46,32 @@ export default function Dashboard() {
 
       setSuccess(true);
       setLoading(false);
+      setSosId(res.data.id); // 💡 SOS ID save pandrom
 
-      // 🎤 Audio record (Background la)
+      // 2. Background la Current Location edukka try pandrom
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          async (position) => {
+            const { latitude, longitude } = position.coords;
+            console.log("Actual Location Found:", latitude, longitude);
+            
+            // Current Location backend la update pannu
+            try {
+              await axios.patch(`https://women-safety-backend-1-34sx.onrender.com/api/sos/${res.data.id}/update-location/`, {
+                lat: latitude,
+                lng: longitude
+              });
+              console.log("Location updated in backend");
+            } catch (err) {
+              console.log("Backend update failed:", err);
+            }
+          },
+          (error) => console.log("Location error:", error),
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+      }
+
+      // 3. 🎤 Audio record (Background la)
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const mediaRecorder = new MediaRecorder(stream);
@@ -102,12 +108,24 @@ export default function Dashboard() {
       alert('⚠️ SOS failed! Please check internet.');
       setLoading(false);
     }
-  }, [loading, success, currentLocation]);
+  }, [loading, success]);
 
+  // ✅ I am Safe (Cancel Alert) Function
   const handleIAmSafe = async () => {
-    if (!success) return;
-    alert("✅ You are marked safe!");
-    setSuccess(false);
+    if (!sosId) return;
+    
+    try {
+      // Backend la alert ah "Resolved" nu maathu
+      await axios.patch(`https://women-safety-backend-1-34sx.onrender.com/api/sos/${sosId}/resolve/`);
+      
+      // UI ah reset pannu
+      alert("✅ Alert Cancelled. You are marked safe!");
+      setSuccess(false);
+      setSosId(null);
+    } catch (error) {
+      console.error('Error resolving alert:', error);
+      alert("⚠️ Could not cancel alert. Please try again.");
+    }
   };
 
   const handleFakeCall = () => {
@@ -148,7 +166,7 @@ export default function Dashboard() {
             onClick={handleIAmSafe}
             className="w-full bg-green-500 text-white py-4 rounded-xl font-bold text-lg hover:bg-green-600 transition shadow-lg transform hover:scale-105"
           >
-            🙋‍♀️ I am Safe
+            🙋‍♀️ I am Safe (Cancel Alert)
           </button>
         </div>
       ) : (
