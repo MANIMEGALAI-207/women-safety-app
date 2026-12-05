@@ -5,8 +5,10 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [showFakeCall, setShowFakeCall] = useState(false);
+  const [currentLocation, setCurrentLocation] = useState(null); // 💡 Live location
   const audioRef = useRef(null);
 
+  // Font Add
   useEffect(() => {
     const link = document.createElement('link');
     link.href = 'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap';
@@ -19,7 +21,25 @@ export default function Dashboard() {
     audioRef.current.loop = true;
   }, []);
 
-    // ✅ SOS actual function (3 Seconds Alert)
+  // 💡 App open aana odane background la location track pandrom
+  useEffect(() => {
+    if (navigator.geolocation) {
+      const watchId = navigator.geolocation.watchPosition(
+        (position) => {
+          setCurrentLocation({
+            lat: position.coords.latitude,
+            lng: position.coords.longitude
+          });
+          console.log("Location updated:", position.coords.latitude, position.coords.longitude);
+        },
+        (error) => console.log("Location error:", error),
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 5000 }
+      );
+      return () => navigator.geolocation.clearWatch(watchId);
+    }
+  }, []);
+
+  // ✅ SOS actual function (0 Seconds Alert)
   const handleSOS = useCallback(async () => {
     if (loading || success) return;
     setLoading(true);
@@ -27,76 +47,62 @@ export default function Dashboard() {
     const username = localStorage.getItem('username');
     let emergencyContact = localStorage.getItem('emergency_contact') || '';
 
-    // 💡 3 Seconds la location edukka try pandrom
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const { latitude, longitude } = position.coords;
-          
-          try {
-            const res = await axios.post(
-              'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
-              { 
-                lat: latitude, 
-                lng: longitude, 
-                username: username || 'Guest',
-                emergency_contact: emergencyContact 
-              }
-            );
+    // 💡 Background la ready ah irukura location ah use pandrom
+    let lat = currentLocation ? currentLocation.lat : 11.0168; // Default if not ready
+    let lng = currentLocation ? currentLocation.lng : 76.9558;
 
-            setSuccess(true);
-            setLoading(false);
-
-            // 🎤 Audio record
-            try {
-              const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-              const mediaRecorder = new MediaRecorder(stream);
-              const audioChunks = [];
-
-              mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
-
-              mediaRecorder.onstop = async () => {
-                try {
-                  const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-                  const formData = new FormData();
-                  formData.append('audio', audioBlob, 'sos_audio.webm');
-
-                  await axios.post(
-                    `https://women-safety-backend-1-34sx.onrender.com/api/sos/${res.data.id}/upload-audio/`,
-                    formData,
-                    { headers: { 'Content-Type': 'multipart/form-data' } }
-                  );
-                } catch (err) {
-                  console.error('Audio upload failed:', err);
-                } finally {
-                  stream.getTracks().forEach((track) => track.stop());
-                }
-              };
-
-              mediaRecorder.start();
-              setTimeout(() => mediaRecorder.stop(), 5000);
-            } catch (audioErr) {
-              console.error('Audio record failed:', audioErr);
-            }
-
-          } catch (error) {
-            console.error('SOS failed:', error);
-            alert('⚠️ SOS failed! Please check internet.');
-            setLoading(false);
-          }
-        },
-        (error) => {
-          console.error('Location error:', error);
-          alert('⚠️ Please turn on your GPS/Location and try again!');
-          setLoading(false);
-        },
-        { enableHighAccuracy: true, timeout: 3000, maximumAge: 0 } // 💡 3 Seconds
+    try {
+      const res = await axios.post(
+        'https://women-safety-backend-1-34sx.onrender.com/api/sos/create/',
+        { 
+          lat: lat, 
+          lng: lng, 
+          username: username || 'Guest',
+          emergency_contact: emergencyContact 
+        }
       );
-    } else {
-      alert('Geolocation is not supported by this browser.');
+
+      setSuccess(true);
+      setLoading(false);
+
+      // 🎤 Audio record (Background la)
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mediaRecorder = new MediaRecorder(stream);
+        const audioChunks = [];
+
+        mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+
+        mediaRecorder.onstop = async () => {
+          try {
+            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+            const formData = new FormData();
+            formData.append('audio', audioBlob, 'sos_audio.webm');
+
+            await axios.post(
+              `https://women-safety-backend-1-34sx.onrender.com/api/sos/${res.data.id}/upload-audio/`,
+              formData,
+              { headers: { 'Content-Type': 'multipart/form-data' } }
+            );
+          } catch (err) {
+            console.error('Audio upload failed:', err);
+          } finally {
+            stream.getTracks().forEach((track) => track.stop());
+          }
+        };
+
+        mediaRecorder.start();
+        setTimeout(() => mediaRecorder.stop(), 5000);
+      } catch (audioErr) {
+        console.error('Audio record failed:', audioErr);
+      }
+
+    } catch (error) {
+      console.error('SOS failed:', error);
+      alert('⚠️ SOS failed! Please check internet.');
       setLoading(false);
     }
-  }, [loading, success]);
+  }, [loading, success, currentLocation]);
 
   const handleIAmSafe = async () => {
     if (!success) return;
