@@ -80,20 +80,18 @@ export default function PoliceDashboard() {
                     </a>
                   </div>
 
-                  {/* 💡 Call Now Button */}
-                  <div className="bg-gray-100 p-3 rounded-lg mb-4">
-                    <p className="text-xs text-gray-500 font-bold mb-1">📞 Emergency Contact</p>
-                    {localStorage.getItem('emergency_contact') ? (
+                  {/* 💡 Emergency Contact (Register pannina mattum kaattum) */}
+                  {alert.emergency_contact && (
+                    <div className="bg-gray-100 p-3 rounded-lg mb-4">
+                      <p className="text-xs text-gray-500 font-bold mb-1">📞 Emergency Contact</p>
                       <a 
-                        href={`tel:${localStorage.getItem('emergency_contact')}`} 
+                        href={`tel:${alert.emergency_contact}`} 
                         className="block w-full bg-green-600 text-white text-center py-2 rounded-lg hover:bg-green-700 font-bold transition shadow"
                       >
-                        📞 Call {localStorage.getItem('emergency_contact')}
+                        📞 Call {alert.emergency_contact}
                       </a>
-                    ) : (
-                      <p className="text-sm text-red-500 font-bold">No number provided</p>
-                    )}
-                  </div>
+                    </div>
+                  )}
 
                   {/* Audio */}
                   {alert.audio_url && (
@@ -111,7 +109,7 @@ export default function PoliceDashboard() {
                   >
                     ✓ Mark as Resolved
                   </button>
-               </div>
+                </div>
               </div>
             ))}
           </div>
