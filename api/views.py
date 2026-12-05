@@ -1,4 +1,3 @@
-
 import os
 import logging
 import requests
@@ -19,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 
 # --------------------------------
-# WHATSAPP MESSAGE FUNCTION
+# WHATSAPP SOS ALERT
 # --------------------------------
 
 def send_whatsapp_sos(phone, latitude, longitude):
@@ -34,7 +33,7 @@ def send_whatsapp_sos(phone, latitude, longitude):
         logger.error("WhatsApp credentials missing")
         return False
 
-    # Phone number formatting
+    # Format phone number
     phone = ''.join(filter(str.isdigit, str(phone)))
 
     if len(phone) == 10:
@@ -47,7 +46,7 @@ def send_whatsapp_sos(phone, latitude, longitude):
     # Google Maps location
     location = f"https://maps.google.com/?q={latitude},{longitude}"
 
-    # Meta WhatsApp Cloud API
+    # WhatsApp Cloud API
     url = f"https://graph.facebook.com/v25.0/{phone_number_id}/messages"
 
     headers = {
@@ -79,7 +78,6 @@ def send_whatsapp_sos(phone, latitude, longitude):
     }
 
     try:
-
         response = requests.post(
             url,
             headers=headers,
@@ -87,24 +85,16 @@ def send_whatsapp_sos(phone, latitude, longitude):
             timeout=15
         )
 
-        logger.info(
-            "WhatsApp API status: %s",
-            response.status_code
-        )
+        logger.info("WhatsApp status: %s", response.status_code)
 
         if response.ok:
             logger.info("WhatsApp SOS message accepted")
             return True
 
-        logger.error(
-            "WhatsApp API error: %s",
-            response.text
-        )
-
+        logger.error("WhatsApp API error: %s", response.text)
         return False
 
     except requests.RequestException as error:
-
         logger.error("WhatsApp sending failed: %s", error)
         return False
 
@@ -150,17 +140,16 @@ def sos_create(request):
             except User.DoesNotExist:
                 pass
 
-        # Emergency contact
-
+        # Get emergency contact
         emergency_contact = request.data.get(
             'emergency_contact', ''
         )
 
+        # Prefer registered user's emergency contact
         if user and user.emergency_contact:
             emergency_contact = user.emergency_contact
 
         # Save SOS in database
-
         sos = SOSRequest.objects.create(
 
             user=user,
@@ -175,13 +164,9 @@ def sos_create(request):
 
         )
 
-        logger.info(
-            "SOS created. ID: %s",
-            sos.id
-        )
+        logger.info("SOS created. ID: %s", sos.id)
 
-        # Send WhatsApp alert
-
+        # Send WhatsApp alert automatically
         whatsapp_sent = False
 
         if emergency_contact:
@@ -194,9 +179,7 @@ def sos_create(request):
 
         else:
 
-            logger.warning(
-                "SOS created without emergency contact"
-            )
+            logger.warning("SOS created without emergency contact")
 
         return Response({
 
