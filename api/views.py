@@ -25,28 +25,26 @@ def sos_create(request):
             except User.DoesNotExist:
                 pass
         
-        emergency_contact = ''
+        # 💡 Emergency Contact (Frontend la irundhu illa User la irundhu)
+        emergency_contact = request.data.get('emergency_contact', '')
+        
         if user and user.emergency_contact:
             emergency_contact = user.emergency_contact
-        elif request.data.get('emergency_contact'):
-            emergency_contact = request.data.get('emergency_contact')
+
+        print(f"--- SOS Alert - Number: {emergency_contact} ---")
 
         sos = SOSRequest.objects.create(
             user=user,
             lat=request.data.get('lat', 0.0),
             lng=request.data.get('lng', 0.0),
             status='pending',
-            emergency_contact=emergency_contact 
+            emergency_contact=emergency_contact # 💡 Save pandrom
         )
 
         instance_id = 'instance195825'
         token = 'xjh2ioq07cf1otfg'
         
-        phone = None
-        if user and user.emergency_contact:
-            phone = user.emergency_contact
-        elif request.data.get('emergency_contact'):
-            phone = request.data.get('emergency_contact')
+        phone = emergency_contact
         
         if phone:
             phone = ''.join(filter(str.isdigit, str(phone)))
@@ -68,18 +66,6 @@ def sos_create(request):
         return Response({'id': sos.id, 'message': 'SOS Created'}, status=201)
     except Exception as e:
         return Response({'error': str(e)}, status=500)
-
-# 💡 PUTHU FUNCTION: Live Location Update
-@api_view(['PATCH'])
-def update_sos_location(request, sos_id):
-    try:
-        sos = SOSRequest.objects.get(id=sos_id)
-        sos.lat = request.data.get('lat', sos.lat)
-        sos.lng = request.data.get('lng', sos.lng)
-        sos.save()
-        return Response({'message': 'Location updated'})
-    except SOSRequest.DoesNotExist:
-        return Response({'error': 'SOS not found'}, status=404)
 
 @api_view(['PATCH'])
 def resolve_sos(request, sos_id):
