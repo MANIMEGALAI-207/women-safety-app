@@ -43,6 +43,10 @@ def sos_create(request):
         )
 
         # 💡 UltraMsg WhatsApp API Call
+
+        instance_id = 'instance195825'
+        token = 'xjh2ioq07cf1otfg'
+        
         phone = emergency_contact
         if phone:
             phone = ''.join(filter(str.isdigit, str(phone)))
