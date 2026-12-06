@@ -21,6 +21,10 @@ def sos_list(request):
 @api_view(['POST'])
 def sos_create(request):
     try:
+        # 💡 DEBUG: Render logs la token and ID ah paakalam
+        print(f"🔑 TOKEN: {META_ACCESS_TOKEN[:10] if META_ACCESS_TOKEN else 'None'}...")
+        print(f"📞 PHONE ID: {META_PHONE_NUMBER_ID}")
+
         username = request.data.get('username')
         user = None
         
