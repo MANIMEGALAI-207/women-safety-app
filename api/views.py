@@ -12,10 +12,6 @@ import os
 META_ACCESS_TOKEN = os.getenv('META_ACCESS_TOKEN')
 META_PHONE_NUMBER_ID = os.getenv('META_PHONE_NUMBER_ID')
 
-# 🚨 Verify Credentials (Ithu add pannunga)
-if not META_ACCESS_TOKEN or not META_PHONE_NUMBER_ID:
-    print("⚠️ WHATSAPP CREDENTIALS MISSING! Check Environment Variables.")
-
 @api_view(['GET'])
 def sos_list(request):
     alerts = SOSRequest.objects.filter(status='pending').order_by('-created_at')
@@ -57,23 +53,27 @@ def sos_create(request):
         
         message = f"🚨 SOS Alert! Location: https://maps.google.com/?q={sos.lat},{sos.lng}"
 
-        url = f"https://graph.facebook.com/v17.0/{META_PHONE_NUMBER_ID}/messages"
-        headers = {
-            "Authorization": f"Bearer {META_ACCESS_TOKEN}",
-            "Content-Type": "application/json"
-        }
-        payload = {
-            "messaging_product": "whatsapp",
-            "to": phone,
-            "type": "text",
-            "text": {"body": message}
-        }
+        # 🚨 Check if credentials are missing
+        if not META_ACCESS_TOKEN or not META_PHONE_NUMBER_ID:
+            print("⚠️ WHATSAPP CREDENTIALS MISSING! Check Environment Variables.")
+        else:
+            url = f"https://graph.facebook.com/v17.0/{META_PHONE_NUMBER_ID}/messages"
+            headers = {
+                "Authorization": f"Bearer {META_ACCESS_TOKEN}",
+                "Content-Type": "application/json"
+            }
+            payload = {
+                "messaging_product": "whatsapp",
+                "to": phone,
+                "type": "text",
+                "text": {"body": message}
+            }
 
-        try:
-            response = requests.post(url, headers=headers, json=payload, timeout=10)
-            print("Meta API Response:", response.text)
-        except Exception as e:
-            print(f"Meta API Error: {e}")
+            try:
+                response = requests.post(url, headers=headers, json=payload, timeout=10)
+                print("Meta API Response:", response.text)
+            except Exception as e:
+                print(f"Meta API Error: {e}")
 
         return Response({'id': sos.id, 'message': 'SOS Created'}, status=201)
     except Exception as e:
