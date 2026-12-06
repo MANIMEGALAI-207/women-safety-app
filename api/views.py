@@ -7,7 +7,7 @@ from .models import SOSRequest, User
 from .serializers import SOSRequestSerializer
 import requests
 
-# 💡 UltraMsg API Details
+# 💡 UltraMsg API Details (Ithu function ku velila irukkanum)
 ULTRAMSG_INSTANCE_ID = 'instance195825'
 ULTRAMSG_TOKEN = 'xjh2ioq07cf1otfg'
 
