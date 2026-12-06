@@ -12,6 +12,10 @@ import os
 META_ACCESS_TOKEN = os.getenv('META_ACCESS_TOKEN')
 META_PHONE_NUMBER_ID = os.getenv('META_PHONE_NUMBER_ID')
 
+# 🚨 Verify Credentials (Ithu add pannunga)
+if not META_ACCESS_TOKEN or not META_PHONE_NUMBER_ID:
+    print("⚠️ WHATSAPP CREDENTIALS MISSING! Check Environment Variables.")
+
 @api_view(['GET'])
 def sos_list(request):
     alerts = SOSRequest.objects.filter(status='pending').order_by('-created_at')
