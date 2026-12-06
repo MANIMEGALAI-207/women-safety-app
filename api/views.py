@@ -6,11 +6,10 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from .models import SOSRequest, User
 from .serializers import SOSRequestSerializer
 import requests
-import os
 
-# 💡 Meta API Details (Render la Environment Variables la vachikonga)
-META_ACCESS_TOKEN = os.getenv('META_ACCESS_TOKEN')
-META_PHONE_NUMBER_ID = os.getenv('META_PHONE_NUMBER_ID')
+# 💡 UltraMsg API Details
+ULTRAMSG_INSTANCE_ID = 'instance195825'
+ULTRAMSG_TOKEN = 'xjh2ioq07cf1otfg'
 
 @api_view(['GET'])
 def sos_list(request):
@@ -21,10 +20,6 @@ def sos_list(request):
 @api_view(['POST'])
 def sos_create(request):
     try:
-        # 💡 DEBUG: Render logs la token and ID ah paakalam
-        print(f"🔑 TOKEN: {META_ACCESS_TOKEN[:10] if META_ACCESS_TOKEN else 'None'}...")
-        print(f"📞 PHONE ID: {META_PHONE_NUMBER_ID}")
-
         username = request.data.get('username')
         user = None
         
@@ -34,6 +29,7 @@ def sos_create(request):
             except User.DoesNotExist:
                 pass
         
+        # 💡 Emergency Contact
         emergency_contact = request.data.get('emergency_contact', '')
         if user and user.emergency_contact:
             emergency_contact = user.emergency_contact
@@ -46,7 +42,7 @@ def sos_create(request):
             emergency_contact=emergency_contact
         )
 
-        # 💡 Meta WhatsApp API Call
+        # 💡 UltraMsg WhatsApp API Call
         phone = emergency_contact
         if phone:
             phone = ''.join(filter(str.isdigit, str(phone)))
@@ -57,27 +53,18 @@ def sos_create(request):
         
         message = f"🚨 SOS Alert! Location: https://maps.google.com/?q={sos.lat},{sos.lng}"
 
-        # 🚨 Check if credentials are missing
-        if not META_ACCESS_TOKEN or not META_PHONE_NUMBER_ID:
-            print("⚠️ WHATSAPP CREDENTIALS MISSING! Check Environment Variables.")
-        else:
-            url = f"https://graph.facebook.com/v17.0/{META_PHONE_NUMBER_ID}/messages"
-            headers = {
-                "Authorization": f"Bearer {META_ACCESS_TOKEN}",
-                "Content-Type": "application/json"
-            }
-            payload = {
-                "messaging_product": "whatsapp",
-                "to": phone,
-                "type": "text",
-                "text": {"body": message}
-            }
+        url = f"https://api.ultramsg.com/{ULTRAMSG_INSTANCE_ID}/messages/chat"
+        payload = {
+            "token": ULTRAMSG_TOKEN,
+            "to": phone,
+            "body": message
+        }
 
-            try:
-                response = requests.post(url, headers=headers, json=payload, timeout=10)
-                print("Meta API Response:", response.text)
-            except Exception as e:
-                print(f"Meta API Error: {e}")
+        try:
+            response = requests.post(url, data=payload, timeout=10)
+            print("UltraMsg Response:", response.text)
+        except Exception as e:
+            print(f"UltraMsg Error: {e}")
 
         return Response({'id': sos.id, 'message': 'SOS Created'}, status=201)
     except Exception as e:
