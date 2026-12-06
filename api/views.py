@@ -9,8 +9,8 @@ import requests
 import os
 
 # 💡 Meta API Details (Render la Environment Variables la vachikonga)
-META_ACCESS_TOKEN = os.getenv('META_ACCESS_TOKEN', 'UNGA_TEMPORARY_ACCESS_TOKEN')
-META_PHONE_NUMBER_ID = os.getenv('META_PHONE_NUMBER_ID', 'UNGA_PHONE_NUMBER_ID')
+META_ACCESS_TOKEN = os.getenv('META_ACCESS_TOKEN')
+META_PHONE_NUMBER_ID = os.getenv('META_PHONE_NUMBER_ID')
 
 @api_view(['GET'])
 def sos_list(request):
